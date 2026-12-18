@@ -1,50 +1,114 @@
-# Welcome to your Expo app 👋
+# CineFinn Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A native Expo / React Native client for CineFinn Server v2, redesigned around the
+CineFinn Nuxt client. It supports browsing series and franchises, personalized
+recommendations, playlists, lazy season loading, watch history and progress,
+registration, onboarding e-mail verification, and password reset. Account
+also links to News, the shared Todo board, remote video control and staff tools.
+See the [Expo and Nuxt parity audit](PARITY_AUDIT.md) for coverage and limits.
 
-## Get started
+## Requirements
 
-1. Install dependencies
+- Node.js 18+ and npm
+- Expo Go or a development build for iOS / Android (web works through Expo too)
+- A running [CineFinn Server v2](https://v2.cinema-api.jodu555.de) instance
 
-   ```bash
-   npm install
-   ```
+## Configuration
 
-2. Start the app
+The API base URL is read from the first available source:
 
-   ```bash
-   npx expo start
-   ```
+1. `EXPO_PUBLIC_API_URL` environment variable (recommended)
+2. `expo.extra.apiUrl` in `app.json`
+3. Default: `https://v2.cinema-api.jodu555.de`
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Use the origin of your v2 server, without a trailing `/api` path:
 
 ```bash
-npm run reset-project
+# Example for a local server reachable from a device on the same network
+EXPO_PUBLIC_API_URL=http://192.168.1.10:3000 npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Or set it permanently in `app.json`:
 
-## Learn more
+```json
+{
+  "expo": {
+    "extra": {
+      "apiUrl": "https://v2.cinema-api.jodu555.de"
+    }
+  }
+}
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+The Socket.IO settings connection uses the same API origin automatically
+(`/socket.io` on the configured base URL).
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Account settings
 
-## Join the community
+Settings in the Account tab are editable from a native bottom sheet styled after
+the Nuxt `SettingsDrawer`. It supports language selection, playback toggles, the
+season-picker layout with live preview, and resetting to the CineFinn defaults.
 
-Join our community of developers creating universal apps.
+Changes are applied optimistically and saved through the v2 Socket.IO API
+(`{ type: 'client', authToken, uniqueID }` handshake, `updateSettings`, and
+`settingsUpdate` broadcasts). If the live connection is unavailable, changes stay
+queued in memory for the current session and are sent when it reconnects.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Choose **Dropdown**, **Pills**, **Cards** or **Timeline** under Account → Edit
+settings. The preview uses the same interactive picker as the watch screen.
+Servers that support `seasonPicker` supply the saved layout. For older v2
+servers that omit this field, the app remembers the selection per account on
+the device.
+
+The shared server type map also declares `resetSettings`, but the v2 server has no
+handler for that event yet. Resetting therefore emits `resetSettings` for forward
+compatibility and writes the default settings through `updateSettings` so the
+reset actually persists. Password reset from the login screen uses the supported
+v2 HTTP endpoint.
+
+During playback, tap to toggle controls, double-tap either side to seek five
+seconds, or drag to scrub. Language changes retain the position and play/pause
+state. To pair a second device, open the controller below the player, start a
+session, then enter its code in **Remote video control** on the second device.
+Intro and outro skipping requires segment metadata from the server.
+
+## Getting started
+
+```bash
+npm ci
+npx expo start
+```
+
+Then open the app in Expo Go, an emulator/simulator, or the web build. Scan the
+QR code with a device if using Expo Go.
+
+## Scripts
+
+```bash
+npm run start     # Start the Expo dev server
+npm run android   # Open on a connected Android device/emulator
+npm run ios       # Open on an iOS simulator (macOS)
+npm run web       # Open the web build
+npm run lint      # Run ESLint
+npx tsc --noEmit  # Type-check the app
+```
+
+## App structure
+
+- `app/` — Expo Router routes for authentication, onboarding, library, watch,
+  playlists, franchises, history, News and staff tools
+- `components/` — shared UI primitives, cards, modals, player, and watch pieces
+- `hooks/useStore.ts` — auth, catalog, lazy watch/seasons, history, playlists,
+  franchises, recommendations, and settings state
+- `hooks/useAppSocket.ts` and `lib/socketClient.ts` — shared authenticated
+  Socket.IO connection, event handling and settings queue
+- `hooks/useSettingsSocket.ts` — settings sync and reset controls
+- `lib/api.ts` — typed v2 API client and error handling
+- `lib/settings.ts` — server-aligned defaults and settings normalization
+- `lib/media.ts` — media URL, language, progress, and cover helpers
+- `components/SettingsSheet.tsx` — mobile settings bottom sheet and live preview
+- `types/index.ts` — local types mirroring `CineFinn/packages/Types`
+- `constants/theme.ts` — dark CineFinn theme tokens
+
+API routes and server-provided content (for example franchise and carousel
+text) keep their original language. The app chrome is English.

@@ -1,73 +1,105 @@
-import { Tabs, useRouter } from 'expo-router';
-import React from 'react';
-import { Button, Platform, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Tabs } from 'expo-router';
+import type { ComponentProps } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 
-import { HapticTab } from '@/components/HapticTab';
-import { IconSymbol } from '@/components/ui/IconSymbol';
-import TabBarBackground from '@/components/ui/TabBarBackground';
-import { Colors } from '@/constants/Colors';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import useStore from '@/hooks/useStore';
+import { COLORS } from '@/constants/theme';
+
+type IoniconName = ComponentProps<typeof Ionicons>['name'];
+
+function tabIcon(active: IoniconName, inactive: IoniconName) {
+	return function TabIcon({
+		color,
+		focused,
+		size,
+	}: {
+		color: string;
+		focused: boolean;
+		size: number;
+	}) {
+		return (
+			<Ionicons
+				name={focused ? active : inactive}
+				size={size || 23}
+				color={focused ? COLORS.accent : color}
+			/>
+		);
+	};
+}
 
 export default function TabLayout() {
-	const colorScheme = useColorScheme();
-	const router = useRouter();
-
-	const logout = useStore((state) => state.logout);
-
-	const onLogout = async () => {
-		await logout();
-		router.push('/');
-	};
-
 	return (
 		<Tabs
 			screenOptions={{
-				tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-				headerShown: true,
-				tabBarButton: HapticTab,
-				tabBarBackground: TabBarBackground,
-				headerRight: () => (
-					<View style={{ paddingEnd: 15 }}>
-						<Button color={'#dc3545'} title="Logout" onPress={onLogout} />
-					</View>
-				),
-				tabBarStyle: Platform.select({
-					ios: {
-						// Use a transparent background on iOS to show the blur effect
-						position: 'absolute',
-					},
-					default: {},
-				}),
-			}}>
+				headerShown: false,
+				tabBarActiveTintColor: COLORS.text,
+				tabBarInactiveTintColor: COLORS.muted,
+				tabBarHideOnKeyboard: true,
+				tabBarStyle: styles.tabBar,
+				tabBarLabelStyle: styles.tabLabel,
+				tabBarItemStyle: styles.tabItem,
+				tabBarIconStyle: styles.tabIcon,
+				sceneStyle: { backgroundColor: COLORS.bg },
+			}}
+		>
 			<Tabs.Screen
 				name="index"
 				options={{
 					title: 'Home',
-					tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+					tabBarIcon: tabIcon('home', 'home-outline'),
 				}}
 			/>
 			<Tabs.Screen
-				name="list"
+				name="browse"
 				options={{
-					title: 'List',
-					tabBarIcon: ({ color }) => <IconSymbol size={25} name="list.bullet" color={color} />,
+					title: 'Browse',
+					tabBarIcon: tabIcon('compass', 'compass-outline'),
 				}}
 			/>
 			<Tabs.Screen
-				name="explore"
+				name="playlists"
 				options={{
-					title: 'Explore',
-					tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+					title: 'Playlists',
+					tabBarIcon: tabIcon('list', 'list-outline'),
+				}}
+			/>
+			<Tabs.Screen
+				name="franchises"
+				options={{
+					title: 'Franchises',
+					tabBarIcon: tabIcon('albums', 'albums-outline'),
 				}}
 			/>
 			<Tabs.Screen
 				name="account"
 				options={{
 					title: 'Account',
-					tabBarIcon: ({ color }) => <IconSymbol size={28} name="brain.head.profile" color={color} />,
+					tabBarIcon: tabIcon('person', 'person-outline'),
 				}}
 			/>
 		</Tabs>
 	);
 }
+
+const styles = StyleSheet.create({
+	tabBar: {
+		backgroundColor: '#0c0c15',
+		borderTopColor: COLORS.border,
+		borderTopWidth: StyleSheet.hairlineWidth,
+		elevation: 0,
+		shadowOpacity: 0,
+		paddingTop: 6,
+		...(Platform.OS === 'web' ? { height: 64 } : null),
+	},
+	tabLabel: {
+		fontSize: 11,
+		fontWeight: '600',
+		marginTop: 2,
+	},
+	tabItem: {
+		paddingVertical: 2,
+	},
+	tabIcon: {
+		marginTop: 2,
+	},
+});
