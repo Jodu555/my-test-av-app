@@ -146,6 +146,7 @@ function createContentState() {
 		globalNotice: '',
 		reloadNonce: 0,
 		searchModalOpen: false,
+		fullscreenRoute: null as string | null,
 
 		// Staff data
 		jobs: [] as JobRecord[],

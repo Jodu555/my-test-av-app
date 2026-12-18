@@ -9,7 +9,6 @@ import {
 	Text,
 	View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StackHeader } from '@/components/StackHeader';
 import { Button } from '@/components/ui/Button';
@@ -300,14 +299,14 @@ export default function StaffCalendarScreen() {
 	if (!canView) {
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
+				<View style={styles.flex}>
 					<StackHeader title="Release calendar" />
 					<EmptyState
 						icon="lock-closed-outline"
 						title="Administrator access required"
 						description="The release calendar is restricted to administrators."
 					/>
-				</SafeAreaView>
+				</View>
 			</View>
 		);
 	}
@@ -319,7 +318,7 @@ export default function StaffCalendarScreen() {
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
+			<View style={styles.flex}>
 				<StackHeader
 					title="Release calendar"
 					right={
@@ -734,7 +733,7 @@ export default function StaffCalendarScreen() {
 						)}
 					</ScrollView>
 				)}
-			</SafeAreaView>
+			</View>
 		</View>
 	);
 }
@@ -826,7 +825,7 @@ const styles = StyleSheet.create({
 		marginTop: 8,
 	},
 	watchedToggleActive: {
-		borderColor: 'rgba(229,9,26,0.45)',
+		borderColor: COLORS.accentBorder,
 		backgroundColor: COLORS.accentSoft,
 	},
 	watchedToggleText: {
@@ -866,7 +865,7 @@ const styles = StyleSheet.create({
 	dayCellToday: { backgroundColor: COLORS.accentSoft },
 	dayNumber: { color: COLORS.textSecondary, fontSize: 12, fontWeight: '700' },
 	dayNumberOutside: { color: COLORS.muted },
-	dayNumberToday: { color: '#ff8a93' },
+	dayNumberToday: { color: COLORS.accentLight },
 	dotRow: { flexDirection: 'row', gap: 2, minHeight: 5 },
 	eventDot: {
 		width: 5,
@@ -945,7 +944,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 7,
 		paddingVertical: 2,
 	},
-	episodePillText: { color: '#ff8a93', fontSize: 10, fontWeight: '800' },
+	episodePillText: { color: COLORS.accentLight, fontSize: 10, fontWeight: '800' },
 	sourcePill: {
 		backgroundColor: COLORS.surfaceAlt,
 		borderRadius: RADIUS.pill,

@@ -12,7 +12,6 @@ import {
 	TextInput,
 	View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StackHeader } from '@/components/StackHeader';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -315,21 +314,21 @@ export default function StaffAnidbScreen() {
 	if (!canManage) {
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
+				<View style={styles.flex}>
 					<StackHeader title="AniDB queue" />
 					<EmptyState
 						icon="lock-closed-outline"
 						title="Moderator access required"
 						description="The AniDB queue is only available to moderators and administrators."
 					/>
-				</SafeAreaView>
+				</View>
 			</View>
 		);
 	}
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
+			<View style={styles.flex}>
 				<StackHeader
 					title="AniDB queue"
 					right={
@@ -517,7 +516,7 @@ export default function StaffAnidbScreen() {
 						</View>
 					)}
 				</ScrollView>
-			</SafeAreaView>
+			</View>
 
 			<ConfirmModal visible={deleting !== null} title="Delete AniDB entry?"
 				message={`Remove AniDB #${deleting} from the shared queue?`} destructive confirmLabel="Delete"

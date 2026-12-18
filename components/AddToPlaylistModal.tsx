@@ -287,7 +287,7 @@ export function AddToPlaylistModal({
 														{rowBusy ? (
 															<ActivityIndicator
 																size="small"
-																color={added ? '#ff8a93' : COLORS.white}
+																color={added ? COLORS.accentLight : COLORS.white}
 															/>
 														) : (
 															<>
@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 8,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderRadius: RADIUS.sm,
 		paddingHorizontal: 10,
 		paddingVertical: 8,
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
 	toggleButtonAdded: {
 		backgroundColor: COLORS.accentSoft,
 		borderWidth: 1,
-		borderColor: 'rgba(229, 9, 26, 0.4)',
+		borderColor: COLORS.accentBorder,
 	},
 	toggleText: {
 		color: COLORS.white,
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
 		fontWeight: '700',
 	},
 	toggleTextAdded: {
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 	},
 	createBox: {
 		backgroundColor: COLORS.surfaceAlt,

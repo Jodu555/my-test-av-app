@@ -3,7 +3,7 @@
 		"name": "CineFinn",
 		"slug": "my-test-av-app",
 		"version": "1.0.0",
-		"orientation": "portrait",
+		"orientation": "default",
 		"icon": "./assets/images/icon.png",
 		"scheme": "mytestavapp",
 		"userInterfaceStyle": "dark",

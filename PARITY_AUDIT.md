@@ -9,7 +9,7 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
 
 | Priority | Finding | User impact and verification needed |
 | --- | --- | --- |
-| High | Native playback needs device testing. | Both platform bundles export. Check touch seeking, language changes while playing and paused, fullscreen rotation, background audio, picture-in-picture and interruption recovery on iOS and Android. The app declares portrait orientation. |
+| High | Native playback needs device testing. | Both platform bundles export. Check touch seeking, language changes, background audio, screen sleep, picture-in-picture and interruption recovery on iOS and Android. On a fresh native build, confirm that fullscreen rotates to landscape and exiting restores portrait. |
 | High | Live integration remains unverified. | The browser exercise used a local REST and Socket.IO server. Check persistence after reconnect, progress on two devices, real video range requests, email verification, and permissions with separate user, moderator and administrator accounts. Exercise destructive actions only on disposable staging data. |
 | Medium | v2 supplies no intro/outro timing data in the inspected watch response. | The player supports markers and manual or automatic skipping if `watchableEntitys[].segments` is supplied. Following Nuxt's `ExtendedVideo.vue`, it interprets `startms` and `endms` as seconds. Confirm the transport and units if the server adds this feature. |
 | Medium | Release language is absent from the calendar response. | Filters use AniWorld and STO, along with playlist and watched status. A language filter needs per-release language data. |
@@ -21,9 +21,9 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
 
 | Area | Expo implementation |
 | --- | --- |
-| Account and navigation | Protected authentication, onboarding and app routes; password reset, registration checks, sign-out, global search, server notices and role-filtered navigation. |
+| Account and navigation | Protected authentication, onboarding and app routes; password reset, registration checks, sign-out, global search, server notices and role-filtered navigation. The shared tab bar stays on signed-in detail pages. |
 | Settings and seasons | Dropdown, Pills, Cards and Timeline share one picker with the interactive settings preview. Includes active-season reveal, loading, missing seasons, progress, lazy loading, reset and live Socket.IO updates. |
-| Watch and playback | Episode/movie deep links, resume, language chips, title and volume preferences, touch controls, scrub previews, previous/next, automatic advancement, retry, series editing and watch diagnostics. Browsing a season can leave the current episode playing. |
+| Watch and playback | Episode/movie deep links, resume, language chips, title and volume preferences, scrub previews, previous/next, automatic advancement, retry, series editing and watch diagnostics. Inline and fullscreen share the player, controls, gestures and picture-in-picture action. |
 | Discovery and library | Streamed recommendations, carousel timing and wrap settings, persisted Browse and List filters, playlist management, franchise section links, and grouped Series and Entities history. Server-provided carousel and franchise text keeps its original language. |
 | News and collaboration | Featured post, categories and article reader. Shared Todo board with moderator editing, reorder controls, rescraping and conflict detection. Admins can create a disabled series from a todo; the todo stays on the board. |
 | Remote and staff | Remote session creation, pairing, playback/volume controls and state replies. Moderator AniDB queue actions and administrator calendar with grid and list views. |
@@ -44,7 +44,7 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
 
 - TypeScript (`npx tsc --noEmit --pretty false`) and Expo lint passed.
 - Expo exported Android and iOS Hermes bundles and 28 static web routes.
-- Chromium passed a run with 135 requests against a local API and Socket.IO
+- Chromium passed a run with 159 requests against a local API and Socket.IO
   fixture with a 45-second test video. Checks covered sign-in, sign-out and Back, protected links,
   onboarding skip, search, picker settings and remote updates, Browse/List,
   News and history navigation, franchise navigation, resume, language changes,
@@ -52,6 +52,12 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
   The player advanced automatically across an episode and a lazy-loaded
   season boundary. The picker reflected live progress despite an older season
   summary and an unrelated series update.
+- Navigation checks included leaving playback via the tab bar and returning
+  from detail screens to the originating tab. Fullscreen checks covered the
+  same video element across transitions, play/pause, touch double-taps,
+  timeline and surface scrubbing, speed, mute, auto-hide, end of playback,
+  replay and Escape. Chromium entered and exited picture-in-picture. Separate
+  tests simulated unavailable fullscreen and picture-in-picture APIs.
 - The same run opened the Admin sections and exercised role restrictions,
   todo creation/editing and conversion, cache creation and inspection, and
   bulk and multi-series transfer request bodies. These checks cover selected

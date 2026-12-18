@@ -28,10 +28,10 @@ interface IconButtonProps {
 }
 
 const BACKGROUND: Record<IconButtonVariant, string> = {
-	surface: 'rgba(17, 17, 26, 0.82)',
+	surface: 'rgba(16, 21, 34, 0.86)',
 	ghost: 'transparent',
 	accent: COLORS.accent,
-	danger: COLORS.accentSoft,
+	danger: COLORS.dangerSoft,
 	outline: COLORS.surfaceRaised,
 };
 

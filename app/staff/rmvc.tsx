@@ -1,7 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { io } from 'socket.io-client';
 
 import { StackHeader } from '@/components/StackHeader';
@@ -69,7 +68,7 @@ export default function RemoteControl() {
 	}, [session, focused, user?.UUID]);
 
 	return (
-		<SafeAreaView style={styles.page} edges={['bottom']}>
+		<View style={styles.page}>
 			<StackHeader title="Remote video control" />
 			<ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 				<Text style={styles.title}>{session ? `Session ${session}` : 'Pair a player'}</Text>
@@ -102,7 +101,7 @@ export default function RemoteControl() {
 					{JSON.stringify({ socket: socket.current?.id, connected, playing, lastAction }, null, 2)}
 				</Text> : null}
 			</ScrollView>
-		</SafeAreaView>
+		</View>
 	);
 }
 

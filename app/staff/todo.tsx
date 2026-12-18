@@ -12,7 +12,6 @@ import {
 	TextInput,
 	View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StackHeader } from '@/components/StackHeader';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -195,7 +194,7 @@ export default function StaffTodoScreen() {
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
+			<View style={styles.flex}>
 				<StackHeader title="Todo board" />
 				<ScrollView
 					style={styles.flex}
@@ -533,7 +532,7 @@ export default function StaffTodoScreen() {
 						setRetryAll(false);
 						void handleSave(draft.map((item) => ({ ...item, scrapingInfo: undefined })));
 					}} />
-			</SafeAreaView>
+			</View>
 		</View>
 	);
 }

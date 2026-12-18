@@ -315,7 +315,7 @@ export function SettingsSheet({
 
 				<View style={[styles.sheet, { maxHeight: Math.min(height * 0.92, 860) }]}>
 					<LinearGradient
-						colors={['#371018', '#1c1524', '#11111a']}
+						colors={['#112f60', '#15243e', COLORS.surface]}
 						start={{ x: 0, y: 0 }}
 						end={{ x: 1, y: 1 }}
 						style={styles.header}
@@ -510,7 +510,7 @@ export function SettingsSheet({
 													name={row.icon}
 													size={17}
 													color={
-														value ? '#ff8a93' : COLORS.mutedLight
+														value ? COLORS.accentLight : COLORS.mutedLight
 													}
 												/>
 											</View>
@@ -581,7 +581,7 @@ export function SettingsSheet({
 												<Ionicons
 													name="checkmark-circle"
 													size={14}
-													color="#ff8a93"
+													color={COLORS.accentLight}
 													style={styles.layoutCheck}
 												/>
 											) : null}
@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
 		width: 190,
 		height: 190,
 		borderRadius: 95,
-		backgroundColor: 'rgba(229, 9, 26, 0.22)',
+		backgroundColor: COLORS.accentGlow,
 	},
 	grabber: {
 		width: 38,
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
 		width: 44,
 		height: 44,
 		borderRadius: 14,
-		backgroundColor: 'rgba(229, 9, 26, 0.32)',
+		backgroundColor: COLORS.accentGlow,
 		borderWidth: 1,
 		borderColor: 'rgba(255,255,255,0.14)',
 		alignItems: 'center',
@@ -1021,10 +1021,10 @@ const styles = StyleSheet.create({
 		paddingVertical: 4,
 		backgroundColor: COLORS.accentSoft,
 		borderWidth: 1,
-		borderColor: 'rgba(229, 9, 26, 0.42)',
+		borderColor: COLORS.accentBorder,
 	},
 	previewBadgeText: {
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 		fontSize: 9,
 		fontWeight: '800',
 		letterSpacing: 0.6,
@@ -1047,8 +1047,8 @@ const styles = StyleSheet.create({
 		borderColor: COLORS.border,
 	},
 	layoutOptionActive: {
-		backgroundColor: 'rgba(229, 9, 26, 0.13)',
-		borderColor: 'rgba(229, 9, 26, 0.7)',
+		backgroundColor: COLORS.accentSoft,
+		borderColor: COLORS.accent,
 	},
 	layoutCheck: {
 		position: 'absolute',

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, RADIUS } from '@/constants/theme';
 import useStore from '@/hooks/useStore';
 
-export function GlobalBanner() {
+export function GlobalBanner({ hidden }: { hidden: boolean }) {
 	const insets = useSafeAreaInsets();
 	const motd = useStore((state) => state.motd);
 	const updateAvailable = useStore((state) => state.updateAvailable);
@@ -34,7 +34,7 @@ export function GlobalBanner() {
 	const showMotd = Boolean(motd?.show && motd.message && dismissedMotd !== motdKey);
 	const showSocketWarning = socketStatus === 'error' || socketStatus === 'disconnected';
 
-	if (!showMotd && !updateAvailable && !globalNotice && !showSocketWarning) return null;
+	if (hidden || (!showMotd && !updateAvailable && !globalNotice && !showSocketWarning)) return null;
 
 	const motdColor =
 		motd?.type === 'error'

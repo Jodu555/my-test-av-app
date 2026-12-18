@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
-import { useVideoPlayer, VideoPlayerStatus, VideoView } from 'expo-video';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useVideoPlayer, VideoPlayerStatus, VideoView } from 'expo-video';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
 	ActivityIndicator,
 	PanResponder,
@@ -15,6 +17,7 @@ import {
 	type GestureResponderEvent,
 	type LayoutChangeEvent,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS, RADIUS } from '@/constants/theme';
 import { Details, Disclosure } from '@/components/ToolPanel';
@@ -31,6 +34,8 @@ export interface SeekRequest {
 }
 
 interface VideoPlayerProps {
+	fullscreen: boolean;
+	onToggleFullscreen: () => void;
 	sourceUrl: string;
 	developerMode?: boolean;
 	segments?: VideoSegment[];
@@ -58,6 +63,7 @@ interface VideoPlayerProps {
 
 const PROGRESS_SEND_INTERVAL_MS = 5000;
 const CONTROLS_HIDE_DELAY_MS = 3600;
+const DOUBLE_TAP_MS = 280;
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 
 function clamp(value: number, min: number, max: number): number {
@@ -89,14 +95,15 @@ function VideoSlider({
 	const [width, setWidth] = useState(0);
 	const widthRef = useRef(0);
 	const dragStartRef = useRef({ pageX: 0, locationX: 0 });
-	const maxRef = useRef(max);
-	maxRef.current = max;
+	// Keep the responder that received the initial touch throughout a drag.
+	const slider = useRef({ max, onSlide, onSlideComplete });
+	slider.current = { max, onSlide, onSlideComplete };
 
 	const valueFromEvent = (event: GestureResponderEvent): number => {
 		const localX =
 			dragStartRef.current.locationX + (event.nativeEvent.pageX - dragStartRef.current.pageX);
 		const ratio = widthRef.current > 0 ? clamp(localX / widthRef.current, 0, 1) : 0;
-		return ratio * maxRef.current;
+		return ratio * slider.current.max;
 	};
 
 	const responder = useMemo(
@@ -110,22 +117,22 @@ function VideoSlider({
 						locationX: event.nativeEvent.locationX,
 					};
 					const next = valueFromEvent(event);
-					onSlide(next);
+					slider.current.onSlide(next);
 				},
 				onPanResponderMove: (event) => {
 					const next = valueFromEvent(event);
-					onSlide(next);
+					slider.current.onSlide(next);
 				},
 				onPanResponderRelease: (event) => {
 					const next = valueFromEvent(event);
-					onSlideComplete(next);
+					slider.current.onSlideComplete(next);
 				},
 				onPanResponderTerminate: (event) => {
 					const next = valueFromEvent(event);
-					onSlideComplete(next);
+					slider.current.onSlideComplete(next);
 				},
 			}),
-		[onSlide, onSlideComplete],
+		[],
 	);
 
 	const handleLayout = (event: LayoutChangeEvent) => {
@@ -142,6 +149,7 @@ function VideoSlider({
 		<View
 			{...responder.panHandlers}
 			onLayout={handleLayout}
+			hitSlop={{ top: 8, bottom: 8 }}
 			style={compact ? styles.volumeTouch : styles.seekTouch}
 			accessibilityRole="adjustable"
 			accessibilityLabel={compact ? 'Volume' : 'Playback position'}
@@ -199,6 +207,8 @@ function VideoSlider({
  * the same key and preserve position + playback state.
  */
 export function VideoPlayer({
+	fullscreen,
+	onToggleFullscreen,
 	sourceUrl,
 	developerMode = false,
 	segments,
@@ -220,6 +230,7 @@ export function VideoPlayer({
 	onEnded,
 	onPlayingChange,
 }: VideoPlayerProps) {
+	const insets = useSafeAreaInsets();
 	const initialVolumeRef = useRef(clamp(initialVolume, 0, 1));
 	// Keep the native player alive across language changes. replaceAsync below
 	// restores the old position and playback state after the new source loads.
@@ -259,9 +270,18 @@ export function VideoPlayer({
 	const [speed, setSpeed] = useState(1);
 	const [volume, setVolume] = useState(initialVolumeRef.current);
 	const [muted, setMuted] = useState(player.muted);
-	const [webFullscreen, setWebFullscreen] = useState(false);
+	const [pictureInPicture, setPictureInPicture] = useState(false);
 	const [feedback, setFeedback] = useState<string | null>(null);
 	const [videoLayoutWidth, setVideoLayoutWidth] = useState(0);
+
+	// Expo's separate Android fullscreen activity normally owns the wake lock.
+	// Scope it to the visible, playing video when using our own controls.
+	const wakeTag = useId();
+	useEffect(() => {
+		if (web || paused || !isPlaying || pictureInPicture) return;
+		void activateKeepAwakeAsync(wakeTag).catch(() => undefined);
+		return () => { void deactivateKeepAwake(wakeTag).catch(() => undefined); };
+	}, [web, paused, isPlaying, pictureInPicture, wakeTag]);
 
 	const previousRef = useRef({ entityKey, sourceUrl });
 	const firstRenderRef = useRef(true);
@@ -301,6 +321,7 @@ export function VideoPlayer({
 	const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const lastTapRef = useRef({ time: 0, x: 0 });
+	const lastDragEnd = useRef(0);
 	const widthRef = useRef(0);
 	const durationRef = useRef(0);
 	const scrubRef = useRef<{
@@ -344,8 +365,14 @@ export function VideoPlayer({
 
 	const bumpInteraction = useCallback(() => {
 		setInteractionTick((value) => value + 1);
-		if (!controlsVisible) setControlsVisible(true);
-	}, [controlsVisible]);
+		setControlsVisible(true);
+	}, []);
+
+	useEffect(() => {
+		if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+		lastTapRef.current = { time: 0, x: 0 };
+		bumpInteraction();
+	}, [fullscreen, bumpInteraction]);
 
 	const showFeedback = useCallback((message: string) => {
 		setFeedback(message);
@@ -753,38 +780,34 @@ export function VideoPlayer({
 		};
 	}, [paused, bumpInteraction, commitVolume, player, showFeedback, skipBy]);
 
-	const enterFullscreen = useCallback(async () => {
+	const togglePip = useCallback(async () => {
 		bumpInteraction();
 		try {
-			await videoViewRef.current?.enterFullscreen();
-		} catch {
-			showFeedback('Fullscreen unavailable');
-		}
-	}, [bumpInteraction, showFeedback]);
-
-	const enterPip = useCallback(async () => {
-		bumpInteraction();
-		try {
-			await videoViewRef.current?.startPictureInPicture();
+			if (pictureInPicture) await videoViewRef.current?.stopPictureInPicture();
+			else await videoViewRef.current?.startPictureInPicture();
 		} catch {
 			showFeedback('Picture-in-picture unavailable');
 		}
-	}, [bumpInteraction, showFeedback]);
+	}, [bumpInteraction, pictureInPicture, showFeedback]);
 
 	const handleSurfacePress = (event: GestureResponderEvent) => {
-		const locationX = event.nativeEvent.locationX;
-		const width = widthRef.current || 1;
 		const now = Date.now();
+		// A browser may dispatch click immediately after a mouse drag ends.
+		if (web && now - lastDragEnd.current < 80) return;
+		const width = widthRef.current || 1;
+		// RN Web forwards a DOM click from Pressable; it uses offsetX.
+		const locationX = event.nativeEvent.locationX ??
+			(event.nativeEvent as unknown as MouseEvent).offsetX ?? width / 2;
 		const last = lastTapRef.current;
-		if (now - last.time <= 300 && Math.abs(locationX - last.x) <= 90) {
+		if (now - last.time <= DOUBLE_TAP_MS && Math.abs(locationX - last.x) <= 90) {
 			lastTapRef.current = { time: 0, x: 0 };
 			if (singleTapTimerRef.current) {
 				clearTimeout(singleTapTimerRef.current);
 				singleTapTimerRef.current = null;
 			}
-			if (locationX < width * 0.35) {
+			if (locationX < width * 0.4) {
 				skipBy(-5);
-			} else if (locationX > width * 0.65) {
+			} else if (locationX > width * 0.6) {
 				skipBy(5);
 			} else {
 				togglePlay();
@@ -792,16 +815,18 @@ export function VideoPlayer({
 			return;
 		}
 		lastTapRef.current = { time: now, x: locationX };
+		clearHideTimer();
 		if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
 		singleTapTimerRef.current = setTimeout(() => {
 			singleTapTimerRef.current = null;
+			lastTapRef.current = { time: 0, x: 0 };
 			if (controlsVisible) {
 				setControlsVisible(false);
 				clearHideTimer();
 			} else {
 				bumpInteraction();
 			}
-		}, 250);
+		}, DOUBLE_TAP_MS);
 	};
 
 	// Horizontal drag-to-scrub across the video surface.
@@ -815,6 +840,7 @@ export function VideoPlayer({
 					(durationRef.current > 0 || player.duration > 0),
 				onPanResponderGrant: () => {
 					const startTime = player.currentTime || 0;
+					lastTapRef.current = { time: 0, x: 0 };
 					scrubRef.current = {
 						active: true,
 						startTime,
@@ -844,6 +870,7 @@ export function VideoPlayer({
 					setScrubPreview(preview);
 				},
 				onPanResponderRelease: () => {
+					lastDragEnd.current = Date.now();
 					const scrub = scrubRef.current;
 					scrubRef.current = null;
 					setScrubbing(false);
@@ -922,12 +949,18 @@ export function VideoPlayer({
 		bufferedPosition <= currentTime + 0.15;
 	const showControls = controlsVisible || scrubbing || ended;
 	const volumeIcon = muted || volume <= 0.001 ? 'volume-mute' : volume < 0.5 ? 'volume-low' : 'volume-high';
+	const left = fullscreen ? insets.left : 0;
+	const right = fullscreen ? insets.right : 0;
+	const bottom = fullscreen ? insets.bottom : 0;
+	const availableWidth = videoLayoutWidth - left - right;
+	const wide = availableWidth >= 540;
+	const controlSize = wide ? styles.largeControl : styles.iconButton;
+	const aboveControls = (wide ? 104 : 80) + bottom;
 
 	const surface = (
 		<View
-			style={styles.container}
+			style={[styles.container, fullscreen ? styles.fullscreen : styles.inline]}
 			onLayout={handleLayout}
-			{...scrubPanResponder.panHandlers}
 		>
 			<VideoView
 				key={web ? sourceUrl : entityKey}
@@ -935,29 +968,32 @@ export function VideoPlayer({
 				player={player}
 				style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
 				crossOrigin={web ? 'anonymous' : undefined}
-				nativeControls={webFullscreen}
+				nativeControls={false}
 				contentFit="contain"
-				allowsFullscreen
+				allowsFullscreen={false}
 				allowsPictureInPicture
 				playsInline
-				onPictureInPictureStart={() => showFeedback('Picture-in-picture')}
-				onFullscreenEnter={() => { if (web) setWebFullscreen(true); bumpInteraction(); }}
-				onFullscreenExit={() => { if (web) setWebFullscreen(false); bumpInteraction(); }}
+				onPictureInPictureStart={() => setPictureInPicture(true)}
+				onPictureInPictureStop={() => { setPictureInPicture(false); bumpInteraction(); }}
 			/>
 
-			{/* Tap surface: single tap toggles controls, double tap sides seek ±5s */}
-			<Pressable
-				style={StyleSheet.absoluteFill}
-				accessibilityRole="button"
-				accessibilityLabel="Video playback area. Double tap left or right to skip five seconds."
-				onPress={handleSurfacePress}
-			/>
+			{/* Keep surface swipes separate from timeline and volume drags. */}
+			<View style={StyleSheet.absoluteFill} {...scrubPanResponder.panHandlers}>
+				<Pressable
+					style={StyleSheet.absoluteFill}
+					accessibilityRole="button"
+					accessibilityLabel="Video playback area. Double tap left or right to skip five seconds."
+					onPress={handleSurfacePress}
+				/>
+			</View>
 
-			{showTitleContainer && title ? (
+			{showTitleContainer && title && (!fullscreen || showControls) ? (
 				<LinearGradient
 					pointerEvents="none"
 					colors={['rgba(0,0,0,0.62)', 'rgba(0,0,0,0)']}
-					style={styles.titleOverlay}
+					style={[styles.titleOverlay, fullscreen && {
+						paddingTop: insets.top + 16, paddingLeft: left + 18, paddingRight: right + 18,
+					}]}
 				>
 					<Text style={styles.titleText} numberOfLines={1}>
 						{title}
@@ -973,7 +1009,7 @@ export function VideoPlayer({
 			) : null}
 
 			{scrubPreview !== null ? (
-				<View pointerEvents="none" style={styles.scrubBubble}>
+				<View pointerEvents="none" style={[styles.scrubBubble, { bottom: aboveControls }]}>
 					{preview && preview === previewFrame ? <Image source={{ uri: preview }}
 						style={{ width: 112, height: 63, borderRadius: 6 }} onError={() => setPreview('')} /> : null}
 					<Text style={styles.scrubBubbleText}>{formatDuration(scrubPreview)}
@@ -989,7 +1025,8 @@ export function VideoPlayer({
 			) : null}
 
 			{chapter && !scrubbing && !errorMessage && !ended && (
-				<Pressable accessibilityRole="button" onPress={jumpPastChapter} style={styles.skipChapter}>
+				<Pressable accessibilityRole="button" onPress={jumpPastChapter}
+					style={[styles.skipChapter, { right: right + 10, bottom: aboveControls }]}>
 					<Text style={styles.feedbackText}>Skip {chapter.type}</Text>
 				</Pressable>
 			)}
@@ -1022,10 +1059,10 @@ export function VideoPlayer({
 					) : null}
 
 					{!ended ? (
-						<View style={styles.bottomControls}>
+						<View style={[styles.bottomControls, { left, right, bottom }]}>
 							<View style={styles.seekRow}>
 								<Text style={styles.timeText}>{formatDuration(displayTime)}</Text>
-								<View style={styles.seekSliderWrap}>
+								<View style={[styles.seekSliderWrap, wide && styles.wideSeekSlider]}>
 									<VideoSlider
 										value={displayTime}
 										segments={chapters}
@@ -1053,20 +1090,19 @@ export function VideoPlayer({
 									accessibilityLabel="Skip back 5 seconds"
 									onPress={() => skipBy(-5)}
 									style={({ pressed }) => [
-										styles.iconButton,
+										controlSize,
 										pressed && styles.controlPressed,
 									]}
 								>
-									<Ionicons name="play-back" size={20} color={COLORS.white} />
-									<Text style={styles.skipBadge}>5</Text>
+									<MaterialIcons name="replay-5" size={wide ? 26 : 22} color={COLORS.white} />
 								</Pressable>
 
-								{videoLayoutWidth >= 470 && <Pressable
+								{wide && <Pressable
 									accessibilityRole="button"
 									accessibilityLabel={isPlaying ? 'Pause' : 'Play'}
 									onPress={togglePlay}
 									style={({ pressed }) => [
-										styles.iconButton,
+										controlSize,
 										pressed && styles.controlPressed,
 									]}
 								>
@@ -1082,12 +1118,11 @@ export function VideoPlayer({
 									accessibilityLabel="Skip forward 5 seconds"
 									onPress={() => skipBy(5)}
 									style={({ pressed }) => [
-										styles.iconButton,
+										controlSize,
 										pressed && styles.controlPressed,
 									]}
 								>
-									<Ionicons name="play-forward" size={20} color={COLORS.white} />
-									<Text style={styles.skipBadge}>5</Text>
+									<MaterialIcons name="forward-5" size={wide ? 26 : 22} color={COLORS.white} />
 								</Pressable>
 
 								<Pressable
@@ -1095,14 +1130,14 @@ export function VideoPlayer({
 									accessibilityLabel={muted ? 'Unmute' : 'Mute'}
 									onPress={toggleMute}
 									style={({ pressed }) => [
-										styles.iconButton,
+										controlSize,
 										pressed && styles.controlPressed,
 									]}
 								>
 									<Ionicons name={volumeIcon} size={20} color={COLORS.white} />
 								</Pressable>
 
-								<View style={styles.volumeSliderWrap}>
+								<View style={[styles.volumeSliderWrap, wide && styles.wideVolume]}>
 									<VideoSlider
 										compact
 										value={muted ? 0 : volume}
@@ -1118,9 +1153,11 @@ export function VideoPlayer({
 								<Pressable
 									accessibilityRole="button"
 									accessibilityLabel="Toggle playback speed"
+									accessibilityValue={{ text: `${speed}×` }}
 									onPress={cycleSpeed}
 									style={({ pressed }) => [
 										styles.textControl,
+										wide && styles.wideSpeed,
 										pressed && styles.controlPressed,
 									]}
 								>
@@ -1129,7 +1166,7 @@ export function VideoPlayer({
 									</Text>
 								</Pressable>
 
-								{canPrevious && videoLayoutWidth >= 440 ? (
+								{canPrevious && availableWidth >= 440 ? (
 									<Pressable
 										accessibilityRole="button"
 										accessibilityLabel="Previous episode"
@@ -1138,7 +1175,7 @@ export function VideoPlayer({
 											onPrevious?.();
 										}}
 										style={({ pressed }) => [
-											styles.iconButton,
+											controlSize,
 											pressed && styles.controlPressed,
 										]}
 									>
@@ -1146,7 +1183,7 @@ export function VideoPlayer({
 									</Pressable>
 								) : null}
 
-								{canNext && videoLayoutWidth >= 440 ? (
+								{canNext && availableWidth >= 440 ? (
 									<Pressable
 										accessibilityRole="button"
 										accessibilityLabel="Next episode"
@@ -1155,7 +1192,7 @@ export function VideoPlayer({
 											onNext?.();
 										}}
 										style={({ pressed }) => [
-											styles.iconButton,
+											controlSize,
 											pressed && styles.controlPressed,
 										]}
 									>
@@ -1165,30 +1202,26 @@ export function VideoPlayer({
 
 								<Pressable
 									accessibilityRole="button"
-									accessibilityLabel="Picture in picture"
-									onPress={() => {
-										void enterPip();
-									}}
+									accessibilityLabel={pictureInPicture ? 'Exit picture in picture' : 'Picture in picture'}
+									onPress={togglePip}
 									style={({ pressed }) => [
-										styles.iconButton,
+										controlSize,
 										pressed && styles.controlPressed,
 									]}
 								>
-									<Ionicons name="albums-outline" size={19} color={COLORS.white} />
+									<MaterialIcons name="picture-in-picture-alt" size={22} color={pictureInPicture ? COLORS.accentLight : COLORS.white} />
 								</Pressable>
 
 								<Pressable
 									accessibilityRole="button"
-									accessibilityLabel="Fullscreen"
-									onPress={() => {
-										void enterFullscreen();
-									}}
+									accessibilityLabel={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+									onPress={onToggleFullscreen}
 									style={({ pressed }) => [
-										styles.iconButton,
+										controlSize,
 										pressed && styles.controlPressed,
 									]}
 								>
-									<Ionicons name="expand-outline" size={20} color={COLORS.white} />
+									<Ionicons name={fullscreen ? 'contract-outline' : 'expand-outline'} size={21} color={COLORS.white} />
 								</Pressable>
 							</View>
 						</View>
@@ -1254,11 +1287,21 @@ export function VideoPlayer({
 					</Pressable>
 				</View>
 			) : null}
+			{fullscreen && (ended || errorMessage) ? (
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Exit fullscreen"
+					onPress={onToggleFullscreen}
+					style={[styles.largeControl, styles.exitOverlay, { top: insets.top + 8, right: right + 8 }]}
+				>
+					<Ionicons name="contract-outline" size={23} color={COLORS.white} />
+				</Pressable>
+			) : null}
 		</View>
 	);
 	return <>
 		{surface}
-		{developerMode && (
+		{developerMode && !fullscreen && (
 			<Disclosure title="Playback diagnostics" summary={`${status} · ${formatDuration(currentTime)} / ${formatDuration(duration)}`}>
 				<Details value={{
 					entity: entityKey, status, isPlaying, ended, currentTime, duration, bufferedPosition,
@@ -1272,10 +1315,12 @@ export function VideoPlayer({
 const styles = StyleSheet.create({
 	container: {
 		width: '100%',
-		aspectRatio: 16 / 9,
 		backgroundColor: COLORS.black,
 		overflow: 'hidden',
 	},
+	inline: { aspectRatio: 16 / 9 },
+	fullscreen: { flex: 1 },
+	exitOverlay: { position: 'absolute', backgroundColor: COLORS.overlay, borderRadius: 22 },
 	flexSpacer: {
 		flex: 1,
 	},
@@ -1348,9 +1393,8 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: 7,
 	},
-	seekSliderWrap: {
-		flex: 1,
-	},
+	seekSliderWrap: { flex: 1 },
+	wideSeekSlider: { paddingVertical: 6 },
 	timeText: {
 		color: COLORS.white,
 		fontSize: 10.5,
@@ -1400,18 +1444,21 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
-	skipBadge: {
-		position: 'absolute',
-		color: COLORS.white,
-		fontSize: 8,
-		fontWeight: '900',
+	largeControl: {
+		width: 44,
+		height: 44,
+		alignItems: 'center',
+		justifyContent: 'center',
 	},
 	volumeSliderWrap: {
 		width: 58,
 		flexShrink: 1,
+		paddingVertical: 3,
 		marginLeft: 2,
 		marginRight: 4,
 	},
+	wideVolume: { width: 96 },
+	wideSpeed: { height: 40, minWidth: 48 },
 	volumeTouch: {
 		height: 28,
 		justifyContent: 'center',
@@ -1435,8 +1482,6 @@ const styles = StyleSheet.create({
 	},
 	skipChapter: {
 		position: 'absolute',
-		right: 10,
-		bottom: 80,
 		zIndex: 2,
 		padding: 10,
 		backgroundColor: 'rgba(5,5,15,0.82)',
@@ -1445,7 +1490,8 @@ const styles = StyleSheet.create({
 	feedbackPill: {
 		position: 'absolute',
 		alignSelf: 'center',
-		top: '46%',
+		top: '18%',
+		zIndex: 2,
 		paddingHorizontal: 15,
 		paddingVertical: 9,
 		borderRadius: RADIUS.pill,
@@ -1459,7 +1505,6 @@ const styles = StyleSheet.create({
 	scrubBubble: {
 		position: 'absolute',
 		alignSelf: 'center',
-		bottom: 76,
 		zIndex: 2,
 		alignItems: 'center',
 		gap: 3,

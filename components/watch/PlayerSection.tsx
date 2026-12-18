@@ -15,6 +15,8 @@ export interface LanguageOption {
 }
 
 interface PlayerSectionProps {
+	fullscreen: boolean;
+	onToggleFullscreen: () => void;
 	entityUUID: string;
 	entityTitle: string;
 	title?: string;
@@ -47,6 +49,8 @@ interface PlayerSectionProps {
 }
 
 export function PlayerSection({
+	fullscreen,
+	onToggleFullscreen,
 	entityUUID,
 	entityTitle,
 	title,
@@ -79,11 +83,13 @@ export function PlayerSection({
 }: PlayerSectionProps) {
 	const [rmvcOpen, setRmvcOpen] = useState(false);
 	return (
-		<View>
-			<View style={styles.playerWrap}>
+		<View style={fullscreen && styles.fill}>
+			<View style={[styles.playerWrap, fullscreen && styles.fill]}>
 				{sourceUrl ? (
 					<VideoPlayer
 						key={entityUUID}
+						fullscreen={fullscreen}
+						onToggleFullscreen={onToggleFullscreen}
 						sourceUrl={sourceUrl}
 						developerMode={developerMode}
 						segments={segments}
@@ -116,7 +122,7 @@ export function PlayerSection({
 				)}
 			</View>
 
-			<View style={styles.panel}>
+			<View style={[styles.panel, fullscreen && styles.hidden]}>
 				<View style={styles.titleRow}>
 					<View style={styles.titleBlock}>
 						<Text style={styles.entityTitle} numberOfLines={2}>
@@ -233,6 +239,8 @@ export function PlayerSection({
 }
 
 const styles = StyleSheet.create({
+	fill: { flex: 1 },
+	hidden: { display: 'none' },
 	playerWrap: {
 		width: '100%',
 		backgroundColor: COLORS.black,
@@ -314,7 +322,7 @@ const styles = StyleSheet.create({
 		borderColor: COLORS.border,
 	},
 	langChipActive: {
-		backgroundColor: COLORS.accent,
+		backgroundColor: COLORS.accentDark,
 		borderColor: COLORS.accent,
 	},
 	langText: {

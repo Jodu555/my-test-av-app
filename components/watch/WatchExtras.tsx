@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
 		borderColor: 'rgba(34, 197, 94, 0.3)',
 	},
 	noticeError: {
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderColor: 'rgba(229, 9, 26, 0.3)',
 	},
 	noticeText: {
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
 		paddingRight: 8,
 		paddingVertical: 8,
 		borderRadius: RADIUS.md,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderWidth: 1,
 		borderColor: 'rgba(229, 9, 26, 0.3)',
 	},

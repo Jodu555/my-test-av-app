@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
 	},
 	cardCurrent: {
 		borderColor: COLORS.accent,
-		backgroundColor: 'rgba(229, 9, 26, 0.08)',
+		backgroundColor: COLORS.accentSubtle,
 	},
 	main: {
 		flex: 1,
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
 		borderRadius: RADIUS.pill,
 		backgroundColor: COLORS.accentSoft,
 		borderWidth: 1,
-		borderColor: 'rgba(229, 9, 26, 0.35)',
+		borderColor: COLORS.accentBorder,
 		paddingHorizontal: 7,
 		paddingVertical: 2,
 	},
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
 		backgroundColor: COLORS.accent,
 	},
 	playingText: {
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 		fontSize: 9.5,
 		fontWeight: '800',
 		textTransform: 'uppercase',
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
 	},
 	percentText: {
 		marginLeft: 'auto',
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 		fontSize: 11,
 		fontWeight: '700',
 	},

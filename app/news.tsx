@@ -187,7 +187,7 @@ export default function NewsScreen() {
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
+			<View style={styles.flex}>
 				<StackHeader title="News" />
 				<ScrollView
 					style={styles.flex}
@@ -326,7 +326,7 @@ export default function NewsScreen() {
 						</View>
 					</View>
 				</ScrollView>
-			</SafeAreaView>
+			</View>
 
 			<Modal
 				visible={!!selectedPost}

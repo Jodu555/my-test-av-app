@@ -346,7 +346,7 @@ export function SeasonBrowser({
 										<Ionicons
 											name="alert-circle-outline"
 											size={17}
-											color="#ff6b76"
+											color={COLORS.warning}
 										/>
 									</View>
 									<Text style={styles.missingEpisodeTitle} numberOfLines={2}>
@@ -387,7 +387,7 @@ export function SeasonBrowser({
 										<Ionicons
 											name="alert-circle-outline"
 											size={19}
-											color="#ff6b76"
+											color={COLORS.warning}
 										/>
 									</View>
 									<View style={styles.missingEpisodeRowBody}>
@@ -549,17 +549,17 @@ const styles = StyleSheet.create({
 		backgroundColor: COLORS.success,
 	},
 	missingEpisodeCard: {
-		backgroundColor: 'rgba(229,9,26,0.07)',
-		borderColor: 'rgba(229,9,26,0.28)',
+		backgroundColor: COLORS.warningSoft,
+		borderColor: COLORS.warningBorder,
 	},
 	missingEpisodeCode: {
-		color: '#ff8a93',
+		color: COLORS.warningLight,
 		fontSize: 9.5,
 		fontWeight: '800',
 		letterSpacing: 0.3,
 	},
 	missingEpisodeTitle: {
-		color: '#ffb3b9',
+		color: COLORS.warningLight,
 		fontSize: 11.5,
 		fontWeight: '700',
 		marginTop: 7,
@@ -576,15 +576,15 @@ const styles = StyleSheet.create({
 		padding: 11,
 		marginTop: 8,
 		borderRadius: RADIUS.md,
-		backgroundColor: 'rgba(229,9,26,0.07)',
+		backgroundColor: COLORS.warningSoft,
 		borderWidth: 1,
-		borderColor: 'rgba(229,9,26,0.26)',
+		borderColor: COLORS.warningBorder,
 	},
 	missingEpisodeIcon: {
 		width: 36,
 		height: 36,
 		borderRadius: 10,
-		backgroundColor: 'rgba(229,9,26,0.14)',
+		backgroundColor: COLORS.warningSoft,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
 		minWidth: 0,
 	},
 	missingEpisodeRowTitle: {
-		color: '#ffb3b9',
+		color: COLORS.warningLight,
 		fontSize: 13,
 		fontWeight: '700',
 	},
@@ -618,7 +618,7 @@ const styles = StyleSheet.create({
 		width: 38,
 		height: 38,
 		borderRadius: 11,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},

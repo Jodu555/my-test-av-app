@@ -206,7 +206,7 @@ export function SeasonPicker({
 				accessibilityLabel={`Missing season ${missing.season}, ${episodeCount(missing.episodeCount)}`}
 				style={[styles.missing, compact && styles.missingCompact]}
 			>
-				<Ionicons name="alert-circle-outline" size={15} color="#ff6b76" />
+				<Ionicons name="alert-circle-outline" size={15} color={COLORS.warning} />
 				<View style={styles.missingTextWrap}>
 					<Text style={styles.missingTitle} numberOfLines={1}>
 						Missing Season {missing.season}
@@ -305,7 +305,7 @@ export function SeasonPicker({
 											</View>
 											{renderLoadingOrCheck(season.UUID, active)}
 											{active ? (
-												<Ionicons name="checkmark" size={17} color="#ff8a93" />
+												<Ionicons name="checkmark" size={17} color={COLORS.accentLight} />
 											) : null}
 										</Pressable>
 									);
@@ -323,7 +323,7 @@ export function SeasonPicker({
 										<Ionicons
 											name="alert-circle-outline"
 											size={16}
-											color="#ff6b76"
+											color={COLORS.warning}
 										/>
 									</View>
 								))}
@@ -383,7 +383,7 @@ export function SeasonPicker({
 						>
 							<View style={styles.cardTop}>
 								<Text style={styles.missingEyebrow}>MISSING</Text>
-								<Ionicons name="alert-circle-outline" size={15} color="#ff6b76" />
+								<Ionicons name="alert-circle-outline" size={15} color={COLORS.warning} />
 							</View>
 							<Text style={styles.missingNumber}>{missing.season}</Text>
 							<Text style={styles.missingMeta}>
@@ -489,7 +489,7 @@ export function SeasonPicker({
 							style={styles.timelineStep}
 						>
 							<View style={[styles.timelineDot, styles.timelineDotMissing]}>
-								<Ionicons name="alert" size={12} color="#ff6b76" />
+								<Ionicons name="alert" size={12} color={COLORS.warning} />
 							</View>
 							<Text style={[styles.timelineLabel, styles.missingTitle]} numberOfLines={1}>
 								Missing {missing.season}
@@ -691,12 +691,12 @@ const styles = StyleSheet.create({
 		overflow: 'hidden',
 	},
 	cardActive: {
-		backgroundColor: 'rgba(229, 9, 26, 0.17)',
+		backgroundColor: COLORS.accentSoft,
 		borderColor: COLORS.accent,
 	},
 	cardMissing: {
-		backgroundColor: 'rgba(229, 9, 26, 0.07)',
-		borderColor: 'rgba(229, 9, 26, 0.28)',
+		backgroundColor: COLORS.warningSoft,
+		borderColor: COLORS.warningBorder,
 	},
 	cardTop: {
 		flexDirection: 'row',
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
 		letterSpacing: 0.9,
 	},
 	cardEyebrowActive: {
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 	},
 	cardNumber: {
 		color: COLORS.textSecondary,
@@ -732,19 +732,19 @@ const styles = StyleSheet.create({
 		color: 'rgba(255,255,255,0.82)',
 	},
 	missingEyebrow: {
-		color: '#ff8a93',
+		color: COLORS.warningLight,
 		fontSize: 9.5,
 		fontWeight: '800',
 		letterSpacing: 0.9,
 	},
 	missingNumber: {
-		color: '#ff8a93',
+		color: COLORS.warningLight,
 		fontSize: 27,
 		fontWeight: '800',
 		marginTop: 5,
 	},
 	missingTitle: {
-		color: '#ff8a93',
+		color: COLORS.warningLight,
 		fontSize: 12.5,
 		fontWeight: '700',
 	},
@@ -761,9 +761,9 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 11,
 		paddingVertical: 10,
 		borderRadius: 12,
-		backgroundColor: 'rgba(229, 9, 26, 0.08)',
+		backgroundColor: COLORS.warningSoft,
 		borderWidth: 1,
-		borderColor: 'rgba(229, 9, 26, 0.26)',
+		borderColor: COLORS.warningBorder,
 	},
 	missingCompact: {
 		minWidth: 140,
@@ -809,12 +809,12 @@ const styles = StyleSheet.create({
 		borderColor: COLORS.success,
 	},
 	timelineDotActive: {
-		backgroundColor: COLORS.accent,
+		backgroundColor: COLORS.accentDark,
 		borderColor: COLORS.accent,
 	},
 	timelineDotMissing: {
-		backgroundColor: 'rgba(229,9,26,0.1)',
-		borderColor: 'rgba(229,9,26,0.35)',
+		backgroundColor: COLORS.warningSoft,
+		borderColor: COLORS.warningBorder,
 	},
 	timelineDotText: {
 		color: COLORS.mutedLight,
@@ -870,7 +870,7 @@ const styles = StyleSheet.create({
 		borderColor: COLORS.border,
 	},
 	pillActive: {
-		backgroundColor: COLORS.accent,
+		backgroundColor: COLORS.accentDark,
 		borderColor: COLORS.accent,
 	},
 	pillTop: {

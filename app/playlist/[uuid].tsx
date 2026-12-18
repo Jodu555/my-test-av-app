@@ -9,7 +9,6 @@ import {
 	View,
 	useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS, RADIUS } from '@/constants/theme';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -108,7 +107,7 @@ export default function PlaylistDetailScreen() {
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
+			<View style={styles.flex}>
 				<StackHeader
 					title="Playlist"
 					right={
@@ -255,7 +254,7 @@ export default function PlaylistDetailScreen() {
 						)}
 					</ScrollView>
 				)}
-			</SafeAreaView>
+			</View>
 
 			<PlaylistFormModal
 				visible={editOpen}
@@ -371,7 +370,7 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 8,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderRadius: RADIUS.sm,
 		paddingHorizontal: 11,
 		paddingVertical: 9,

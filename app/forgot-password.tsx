@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 8,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderRadius: RADIUS.sm,
 		paddingHorizontal: 11,
 		paddingVertical: 9,

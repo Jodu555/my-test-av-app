@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
+import { AppTabBar } from '@/components/AppTabBar';
 import { GlobalBanner } from '@/components/GlobalBanner';
 import { GlobalSearchModal } from '@/components/GlobalSearch';
 import { COLORS } from '@/constants/theme';
@@ -30,6 +31,7 @@ export default function RootLayout() {
 	const authToken = useStore((state) => state.authToken);
 	const user = useStore((state) => state.user);
 	const onboardingSkipUntil = useStore((state) => state.onboardingSkipUntil);
+	const fullscreenRoute = useStore((state) => state.fullscreenRoute);
 	const initAuth = useStore((state) => state.initAuth);
 	const fetchHealth = useStore((state) => state.fetchHealth);
 	const fetchAuthInfo = useStore((state) => state.fetchAuthInfo);
@@ -73,12 +75,13 @@ export default function RootLayout() {
 	return (
 		<SafeAreaProvider>
 			<ThemeProvider value={navigationTheme}>
-				<StatusBar style="light" />
-				<GlobalBanner />
+				<StatusBar style="light" hidden={!!fullscreenRoute} />
+				<GlobalBanner hidden={!!fullscreenRoute} />
 				{canBrowse && <GlobalSearchModal />}
 				<Stack
 					screenOptions={{
 						headerShown: false,
+						orientation: 'portrait',
 						contentStyle: { backgroundColor: COLORS.bg },
 						animation: 'slide_from_right',
 					}}
@@ -93,7 +96,14 @@ export default function RootLayout() {
 					</Stack.Protected>
 					<Stack.Protected guard={canBrowse}>
 						<Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-						<Stack.Screen name="watch/[uuid]" />
+						<Stack.Screen name="watch/[uuid]" options={({ route }) => {
+							const fullscreen = route.key === fullscreenRoute;
+							return {
+								orientation: fullscreen ? 'landscape' : 'portrait',
+								navigationBarHidden: fullscreen,
+								gestureEnabled: !fullscreen,
+							};
+						}} />
 						<Stack.Screen name="playlist/[uuid]" />
 						<Stack.Screen name="franchise/[slug]" />
 						<Stack.Screen name="history" />
@@ -108,6 +118,7 @@ export default function RootLayout() {
 						<Stack.Screen name="+not-found" />
 					</Stack.Protected>
 				</Stack>
+				{canBrowse && <AppTabBar hidden={!!fullscreenRoute} />}
 			</ThemeProvider>
 		</SafeAreaProvider>
 	);

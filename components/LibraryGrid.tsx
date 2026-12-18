@@ -150,6 +150,8 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 	const initialLoading =
 		series.length === 0 && !seriesError && (seriesLoading || lastSeriesFetched === 0);
 	const initialError = series.length === 0 && !seriesLoading && !!seriesError;
+	const accent = list ? COLORS.accent : COLORS.highlight;
+	const activeChip = list ? styles.tagChipActive : styles.browseChipActive;
 
 	const clearFilters = () => {
 		setSearch('');
@@ -159,7 +161,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 	return (
 		<View style={styles.root}>
 			{list && <StackHeader title="Library list" right={<GlobalSearchButton />} />}
-			<SafeAreaView style={styles.flex} edges={list ? ['bottom'] : ['top']}>
+			<SafeAreaView style={styles.flex} edges={list ? [] : ['top']}>
 				<View style={styles.header}>
 					{!list && <View style={styles.titleRow}>
 						<Text style={styles.title}>Browse</Text>
@@ -180,7 +182,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 							placeholder="Search titles, tags or descriptions"
 							placeholderTextColor={COLORS.muted}
 							style={styles.searchInput}
-							selectionColor={COLORS.accent}
+							selectionColor={accent}
 							returnKeyType="search"
 							autoCapitalize="none"
 							autoCorrect={false}
@@ -206,7 +208,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 					>
 						<Pressable
 							onPress={() => setSelectedTag(null)}
-							style={[styles.tagChip, !selectedTag && styles.tagChipActive]}
+							style={[styles.tagChip, !selectedTag && activeChip]}
 						>
 							<Text style={[styles.tagText, !selectedTag && styles.tagTextActive]}>All</Text>
 						</Pressable>
@@ -216,7 +218,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 								<Pressable
 									key={tag}
 									onPress={() => setSelectedTag(active ? null : tag)}
-									style={[styles.tagChip, active && styles.tagChipActive]}
+									style={[styles.tagChip, active && activeChip]}
 								>
 									<Text style={[styles.tagText, active && styles.tagTextActive]}>
 										{tag}
@@ -257,7 +259,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 						onScroll={({ nativeEvent }) => setShowTop(nativeEvent.contentOffset.y > 300)}
 						scrollEventThrottle={64}
 						refreshControl={<RefreshControl refreshing={seriesLoading} onRefresh={() => fetchSeries(true)}
-							tintColor={COLORS.accent} colors={[COLORS.accent]} />}
+							tintColor={accent} colors={[accent]} />}
 						data={filtered}
 						numColumns={2}
 						keyExtractor={(item) => item.UUID}
@@ -307,7 +309,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 						}
 					/>
 				)}
-				{showTop && <View style={[styles.top, { bottom: list ? insets.bottom + 16 : 16 }]}>
+				{showTop && <View style={styles.top}>
 					<IconButton name="arrow-up" variant="surface" accessibilityLabel="Back to top"
 						onPress={() => grid.current?.scrollToOffset({ offset: 0, animated: true })} />
 				</View>}
@@ -365,7 +367,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 										</Text>
 									</View>
 									{active ? (
-										<Ionicons name="checkmark-circle" size={21} color={COLORS.accent} />
+										<Ionicons name="checkmark-circle" size={21} color={accent} />
 									) : (
 										<Ionicons
 											name="ellipse-outline"
@@ -385,7 +387,7 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 
 const styles = StyleSheet.create({
 	titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-	top: { position: 'absolute', right: 16, elevation: 5 },
+	top: { position: 'absolute', bottom: 16, right: 16, elevation: 5 },
 	root: {
 		flex: 1,
 		backgroundColor: COLORS.bg,
@@ -443,8 +445,12 @@ const styles = StyleSheet.create({
 		paddingVertical: 7,
 	},
 	tagChipActive: {
-		backgroundColor: COLORS.accent,
+		backgroundColor: COLORS.accentDark,
 		borderColor: COLORS.accent,
+	},
+	browseChipActive: {
+		backgroundColor: COLORS.highlight,
+		borderColor: COLORS.highlight,
 	},
 	tagText: {
 		color: COLORS.textSecondary,

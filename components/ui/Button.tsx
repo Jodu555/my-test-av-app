@@ -32,11 +32,11 @@ interface ButtonProps {
 }
 
 const BACKGROUND: Record<ButtonVariant, string> = {
-	primary: COLORS.accent,
+	primary: COLORS.accentDark,
 	secondary: COLORS.surfaceRaised,
 	outline: 'transparent',
 	ghost: 'transparent',
-	danger: COLORS.accentSoft,
+	danger: COLORS.dangerSoft,
 };
 
 const BORDER: Record<ButtonVariant, string> = {

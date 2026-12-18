@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { AccountJobs } from '@/components/AccountJobs';
@@ -403,7 +402,7 @@ export default function AdminScreen() {
 	const [selected, setSelected] = useState<Section>('Overview');
 	const admin = role >= Role.Admin;
 	const section = !admin && selected === 'Tooling' ? 'Overview' : selected;
-	return <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.bg }} edges={['bottom']}>
+	return <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
 		<StackHeader title="Admin console" />
 		{role < Role.Mod || !token ? <Text style={panel.text}>Moderator access required.</Text> : <>
 			<View>
@@ -415,5 +414,5 @@ export default function AdminScreen() {
 			</View>
 			<AdminPanel key={`${role}-${section}`} section={section} token={token} admin={admin} />
 		</>}
-	</SafeAreaView>;
+	</View>;
 }

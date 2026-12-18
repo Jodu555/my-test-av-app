@@ -11,7 +11,7 @@ export default function NotFoundScreen() {
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+			<SafeAreaView style={styles.safe} edges={['top']}>
 				<View style={styles.card}>
 					<View style={styles.iconCircle}>
 						<Ionicons name="film-outline" size={32} color={COLORS.accent} />

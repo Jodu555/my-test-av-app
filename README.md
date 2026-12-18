@@ -66,9 +66,24 @@ compatibility and writes the default settings through `updateSettings` so the
 reset actually persists. Password reset from the login screen uses the supported
 v2 HTTP endpoint.
 
-During playback, tap to toggle controls, double-tap either side to seek five
-seconds, or drag to scrub. Language changes retain the position and play/pause
-state. To pair a second device, open the controller below the player, start a
+## Navigation and playback
+
+The five tabs stay visible on signed-in pages, including series and movie
+details. The bar hides during fullscreen playback and while the native
+keyboard is open.
+
+Tap the video to show or hide controls. Double-tap the left or right side to
+seek five seconds, or drag the video or timeline to scrub. The same controls
+work in fullscreen, including speed, volume and picture-in-picture on supported
+devices. Use the collapse button, Android Back or Escape to exit fullscreen.
+Switching fullscreen or changing languages retains the position and play/pause
+state.
+
+Native screens request portrait orientation except during fullscreen video,
+which requests landscape. Rebuild older portrait-only installations to pick
+up the orientation settings in `app.json`.
+
+To pair a second device, open the controller below the player, start a
 session, then enter its code in **Remote video control** on the second device.
 Intro and outro skipping requires segment metadata from the server.
 

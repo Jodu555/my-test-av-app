@@ -9,7 +9,6 @@ import {
 	Text,
 	View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
 import { StackHeader } from '@/components/StackHeader';
@@ -30,6 +29,7 @@ import type { SeekRequest } from '@/components/VideoPlayer';
 import { IconButton } from '@/components/ui/IconButton';
 import { EmptyState, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { COLORS, RADIUS } from '@/constants/theme';
+import { usePlayerFullscreen } from '@/hooks/usePlayerFullscreen';
 import useStore, { type ActionResult } from '@/hooks/useStore';
 import { queueSettingsUpdate } from '@/lib/socketClient';
 import { episodeCode, formatDuration, yearFromDate } from '@/lib/format';
@@ -1158,21 +1158,26 @@ export default function WatchScreen() {
 		activeSeriesUUID === seriesUUID && !watchOverviewLoading ? watchOverviewError : '';
 	const showOverviewError = !hasOverview && Boolean(overviewErrorForSeries);
 	const showOverviewLoading = !hasOverview && !showOverviewError;
+	const { container, fullscreen, toggle } = usePlayerFullscreen(
+		isFocused && hasOverview && !isDisabled && !!playerSourceUrl,
+	);
+	const toggleFullscreen = useCallback(() => {
+		scrollRef.current?.scrollTo({ y: 0, animated: false });
+		toggle();
+	}, [toggle]);
 
 	if (!seriesUUID) {
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
-					<StackHeader title="Watch" />
-					<EmptyState
-						icon="help-circle-outline"
-						title="Title not found"
-						description="This watch link is missing a series ID."
-						actionLabel="Go to Browse"
-						actionIcon="compass-outline"
-						onAction={() => router.dismissTo('/browse')}
-					/>
-				</SafeAreaView>
+				<StackHeader title="Watch" />
+				<EmptyState
+					icon="help-circle-outline"
+					title="Title not found"
+					description="This watch link is missing a series ID."
+					actionLabel="Go to Browse"
+					actionIcon="compass-outline"
+					onAction={() => router.dismissTo('/browse')}
+				/>
 			</View>
 		);
 	}
@@ -1180,14 +1185,12 @@ export default function WatchScreen() {
 	if (showOverviewError) {
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
-					<StackHeader title="Watch" />
-					<ErrorView
-						title="Could not load this title"
-						message={overviewErrorForSeries || 'Something went wrong.'}
-						onRetry={() => setBootNonce((value) => value + 1)}
-					/>
-				</SafeAreaView>
+				<StackHeader title="Watch" />
+				<ErrorView
+					title="Could not load this title"
+					message={overviewErrorForSeries || 'Something went wrong.'}
+					onRetry={() => setBootNonce((value) => value + 1)}
+				/>
 			</View>
 		);
 	}
@@ -1195,10 +1198,8 @@ export default function WatchScreen() {
 	if (showOverviewLoading || !seriesMeta) {
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
-					<StackHeader title="Watch" />
-					<LoadingView message="Loading title…" />
-				</SafeAreaView>
+				<StackHeader title="Watch" />
+				<LoadingView message="Loading title…" />
 			</View>
 		);
 	}
@@ -1206,106 +1207,93 @@ export default function WatchScreen() {
 	if (isDisabled) {
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
-					<StackHeader title={displayTitle || 'Watch'} />
-					<EmptyState
-						icon="cloud-offline-outline"
-						title="Video data is not available yet"
-						description="This title is still being prepared or has been disabled by the server. Check back later or explore another series."
-						actionLabel="Back to Browse"
-						actionIcon="compass-outline"
-						onAction={() => router.dismissTo('/browse')}
-					/>
-				</SafeAreaView>
+				<StackHeader title={displayTitle || 'Watch'} />
+				<EmptyState
+					icon="cloud-offline-outline"
+					title="Video data is not available yet"
+					description="This title is still being prepared or has been disabled by the server. Check back later or explore another series."
+					actionLabel="Back to Browse"
+					actionIcon="compass-outline"
+					onAction={() => router.dismissTo('/browse')}
+				/>
 			</View>
 		);
 	}
 
 	return (
-		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
-				<StackHeader title={displayTitle || 'Watch'} right={headerRight} />
+		<View ref={container} style={[styles.root, fullscreen && styles.fullscreen]}>
+			{!fullscreen && <StackHeader title={displayTitle || 'Watch'} right={headerRight} />}
 
-				<ScrollView
-					ref={scrollRef}
-					style={styles.flex}
-					contentContainerStyle={styles.scrollContent}
-					showsVerticalScrollIndicator={false}
-				>
-					{selectedEntity ? (
-						<PlayerSection
-							entityUUID={selectedEntity.UUID}
-							entityTitle={entityTitle}
-							title={playerTitle}
-							showTitleContainer={
-								user?.settings?.showVideoTitleContainer?.value !== false
-							}
-							initialVolume={user?.settings?.volume?.value ?? 1}
-							entitySubtitle={entitySubtitle}
-							sourceUrl={playerSourceUrl}
-							developerMode={user?.settings.developerMode.value}
-							segments={selectedWatchableEntity?.segments}
-							skipSegments={user?.settings.skipSegments.value}
-							previewUrl={(time) => selectedWatchableEntity ? previewImageUrl(
-								seriesUUID, selectedWatchableEntity.watchable_UUID, selectedWatchableEntity.UUID,
-								`preview${Math.max(1, Math.floor(time / 10))}.jpg`, authToken,
-							) : ''}
-							languages={languageOptions}
-							activeLanguage={selectedWatchableEntity?.lang ?? null}
-							autoPlayOnMount={autoPlayOnMount}
-							paused={!isFocused}
-							seekRequest={seekRequest?.entity === selectedEntity.UUID ? seekRequest : null}
-							showJumpToLatest={showJumpToLatest}
-							latestTimeLabel={
-								currentHistoryEntry
-									? formatDuration(currentHistoryEntry.watchTime)
-									: undefined
-							}
-							onJumpToLatest={() => currentHistoryEntry && resumeEntry(currentHistoryEntry)}
-							onTimeUpdate={handlePlaybackTimeUpdate}
-							onEnded={handlePlaybackEnded}
-							onPlayingChange={(playing) =>
-								handleEntityPlayingChange(selectedEntity.UUID, playing)
-							}
-							onVolumeChange={handleVolumeChange}
-							onSelectLanguage={handleSelectLanguage}
-							canPrevious={canNavigate.prev}
-							canNext={canNavigate.next}
-							onPrevious={() => {
-								void switchTo(-1, false);
-							}}
-							onNext={() => {
-								void switchTo(1, false);
-							}}
-							onClose={closePlayer}
-						/>
-					) : editingSeries && seriesMeta ? (
-						<SeriesEditPanel
-							series={seriesMeta}
-							saving={savingSeries}
-							onCancel={() => setEditingSeries(false)}
-							onSave={handleSaveSeries}
-						/>
-					) : (
-						<WatchHero
-							seriesTitle={displayTitle || 'Untitled'}
-							coverUri={coverUri}
-							fallbackCoverUri={placeholderCover(seriesUUID)}
-							metaParts={heroMetaParts}
-							tags={seriesMeta.tags ?? []}
-							description={seriesMeta.infos?.description ?? ''}
-							primaryLabel={primaryLabel}
-							primaryLoading={resumingFromHistory}
-							primaryDisabled={primaryDisabled}
-							onPrimary={() => {
-								void handlePrimaryAction();
-							}}
-							onAddToPlaylist={() => setPlaylistModalOpen(true)}
-							canEdit={canEditSeries}
-							onEdit={() => setEditingSeries(true)}
-						/>
-					)}
+			<ScrollView
+				ref={scrollRef}
+				style={styles.flex}
+				scrollEnabled={!fullscreen}
+				contentContainerStyle={fullscreen ? styles.flex : styles.scrollContent}
+				showsVerticalScrollIndicator={false}
+			>
+				{selectedEntity ? (
+					<PlayerSection
+						fullscreen={fullscreen}
+						onToggleFullscreen={toggleFullscreen}
+						entityUUID={selectedEntity.UUID}
+						entityTitle={entityTitle}
+						title={playerTitle}
+						showTitleContainer={user?.settings?.showVideoTitleContainer?.value !== false}
+						initialVolume={user?.settings?.volume?.value ?? 1}
+						entitySubtitle={entitySubtitle}
+						sourceUrl={playerSourceUrl}
+						developerMode={user?.settings.developerMode.value}
+						segments={selectedWatchableEntity?.segments}
+						skipSegments={user?.settings.skipSegments.value}
+						previewUrl={(time) => selectedWatchableEntity ? previewImageUrl(
+							seriesUUID, selectedWatchableEntity.watchable_UUID, selectedWatchableEntity.UUID,
+							`preview${Math.max(1, Math.floor(time / 10))}.jpg`, authToken,
+						) : ''}
+						languages={languageOptions}
+						activeLanguage={selectedWatchableEntity?.lang ?? null}
+						autoPlayOnMount={autoPlayOnMount}
+						paused={!isFocused}
+						seekRequest={seekRequest?.entity === selectedEntity.UUID ? seekRequest : null}
+						showJumpToLatest={showJumpToLatest}
+						latestTimeLabel={currentHistoryEntry ? formatDuration(currentHistoryEntry.watchTime) : undefined}
+						onJumpToLatest={() => currentHistoryEntry && resumeEntry(currentHistoryEntry)}
+						onTimeUpdate={handlePlaybackTimeUpdate}
+						onEnded={handlePlaybackEnded}
+						onPlayingChange={(playing) => handleEntityPlayingChange(selectedEntity.UUID, playing)}
+						onVolumeChange={handleVolumeChange}
+						onSelectLanguage={handleSelectLanguage}
+						canPrevious={canNavigate.prev}
+						canNext={canNavigate.next}
+						onPrevious={() => { void switchTo(-1, false); }}
+						onNext={() => { void switchTo(1, false); }}
+						onClose={closePlayer}
+					/>
+				) : editingSeries ? (
+					<SeriesEditPanel
+						series={seriesMeta}
+						saving={savingSeries}
+						onCancel={() => setEditingSeries(false)}
+						onSave={handleSaveSeries}
+					/>
+				) : (
+					<WatchHero
+						seriesTitle={displayTitle || 'Untitled'}
+						coverUri={coverUri}
+						fallbackCoverUri={placeholderCover(seriesUUID)}
+						metaParts={heroMetaParts}
+						tags={seriesMeta.tags ?? []}
+						description={seriesMeta.infos?.description ?? ''}
+						primaryLabel={primaryLabel}
+						primaryLoading={resumingFromHistory}
+						primaryDisabled={primaryDisabled}
+						onPrimary={() => { void handlePrimaryAction(); }}
+						onAddToPlaylist={() => setPlaylistModalOpen(true)}
+						canEdit={canEditSeries}
+						onEdit={() => setEditingSeries(true)}
+					/>
+				)}
 
+				<View style={fullscreen && styles.hidden}>
 					{notice ? <NoticeBanner notice={notice} /> : null}
 
 					{watchHistoryError ? (
@@ -1578,8 +1566,8 @@ export default function WatchScreen() {
 						series={relatedSeries}
 						onPressSeries={openRelated}
 					/>
-				</ScrollView>
-			</SafeAreaView>
+				</View>
+			</ScrollView>
 
 			<AddToPlaylistModal
 				visible={playlistModalOpen}
@@ -1599,6 +1587,8 @@ const styles = StyleSheet.create({
 	flex: {
 		flex: 1,
 	},
+	fullscreen: { backgroundColor: COLORS.black },
+	hidden: { display: 'none' },
 	scrollContent: {
 		paddingBottom: 40,
 	},

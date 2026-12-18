@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StackHeader } from '@/components/StackHeader';
 import { COLORS, RADIUS } from '@/constants/theme';
@@ -79,8 +78,8 @@ export const STAFF_LINKS: StaffLink[] = [
 		subtitle: 'Inspect and refetch scraped AniDB entries',
 		icon: 'cloud-download-outline',
 		route: '/staff/anidb',
-		color: '#fb7185',
-		background: 'rgba(251,113,133,0.14)',
+		color: COLORS.accentLight,
+		background: COLORS.accentSoft,
 		minRole: Role.Mod,
 	},
 	{
@@ -103,7 +102,7 @@ export default function StaffHubScreen() {
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
+			<View style={styles.flex}>
 				<StackHeader title="Tools & staff" />
 				<ScrollView
 					style={styles.flex}
@@ -164,7 +163,7 @@ export default function StaffHubScreen() {
 						))}
 					</View>
 				</ScrollView>
-			</SafeAreaView>
+			</View>
 		</View>
 	);
 }

@@ -87,7 +87,7 @@ export function WatchHero({
 						<View style={styles.tagsRow}>
 							{visibleTags.map((tag) => (
 								<View key={tag} style={styles.tagChip}>
-									<Ionicons name="pricetag-outline" size={10} color="#ff8a93" />
+									<Ionicons name="pricetag-outline" size={10} color={COLORS.accentLight} />
 									<Text style={styles.tagText} numberOfLines={1}>
 										{tag}
 									</Text>
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
 	},
 	tagText: {
 		flexShrink: 1,
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 		fontSize: 10.5,
 		fontWeight: '700',
 	},
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
 		lineHeight: 20,
 	},
 	readMore: {
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 		fontSize: 12.5,
 		fontWeight: '700',
 		marginTop: 6,
@@ -263,6 +263,8 @@ const styles = StyleSheet.create({
 		marginTop: 16,
 	},
 	primaryButton: {
+		backgroundColor: COLORS.highlight,
+		borderColor: COLORS.highlight,
 		flexGrow: 1,
 		minWidth: 130,
 	},

@@ -106,7 +106,7 @@ function getStatusMeta(status: Account['status'] | undefined): {
 			return {
 				label: 'Suspended',
 				color: '#ff6b76',
-				background: COLORS.accentSoft,
+				background: COLORS.dangerSoft,
 				icon: 'pause-circle-outline',
 			};
 		case 'deleted':
@@ -606,7 +606,7 @@ export default function AccountScreen() {
 									pressed && styles.editLinkPressed,
 								]}
 							>
-								<Ionicons name="create-outline" size={14} color="#ff8a93" />
+								<Ionicons name="create-outline" size={14} color={COLORS.accentLight} />
 								<Text style={styles.editLinkText}>Edit</Text>
 							</Pressable>
 						</View>
@@ -623,16 +623,16 @@ export default function AccountScreen() {
 							<LinearGradient
 								pointerEvents="none"
 								colors={[
-									'rgba(229, 9, 26, 0.28)',
-									'rgba(229, 9, 26, 0.06)',
-									'rgba(17, 17, 26, 0)',
+									COLORS.accentGlow,
+									COLORS.accentSubtle,
+									'rgba(16, 21, 34, 0)',
 								]}
 								start={{ x: 0, y: 0 }}
 								end={{ x: 1, y: 1 }}
 								style={StyleSheet.absoluteFill}
 							/>
 							<View style={styles.preferencesBannerIcon}>
-								<Ionicons name="options-outline" size={19} color="#ff8a93" />
+								<Ionicons name="options-outline" size={19} color={COLORS.accentLight} />
 							</View>
 							<View style={styles.preferencesBannerBody}>
 								<Text style={styles.preferencesBannerTitle}>
@@ -839,7 +839,7 @@ const styles = StyleSheet.create({
 		width: 150,
 		height: 150,
 		borderRadius: 75,
-		backgroundColor: 'rgba(229, 9, 26, 0.13)',
+		backgroundColor: COLORS.accentSoft,
 	},
 	avatar: {
 		width: 68,
@@ -1048,7 +1048,7 @@ const styles = StyleSheet.create({
 		borderColor: COLORS.border,
 	},
 	editLinkText: {
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 		fontSize: 11.5,
 		fontWeight: '700',
 	},
@@ -1064,7 +1064,7 @@ const styles = StyleSheet.create({
 		borderRadius: RADIUS.lg,
 		backgroundColor: COLORS.surface,
 		borderWidth: 1,
-		borderColor: 'rgba(229, 9, 26, 0.24)',
+		borderColor: COLORS.accentBorder,
 		overflow: 'hidden',
 	},
 	preferencesBannerPressed: {
@@ -1074,9 +1074,9 @@ const styles = StyleSheet.create({
 		width: 38,
 		height: 38,
 		borderRadius: 12,
-		backgroundColor: 'rgba(229, 9, 26, 0.2)',
+		backgroundColor: COLORS.accentSoft,
 		borderWidth: 1,
-		borderColor: 'rgba(229, 9, 26, 0.28)',
+		borderColor: COLORS.accentBorder,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},

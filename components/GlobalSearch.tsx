@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
 		fontWeight: '700',
 	},
 	resultMatch: {
-		color: '#ff8a93',
+		color: COLORS.accentLight,
 	},
 	resultMeta: {
 		color: COLORS.mutedLight,

@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
 		marginTop: 8,
 		padding: 9,
 		borderRadius: RADIUS.md,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderWidth: 1,
 		borderColor: 'rgba(229,9,26,0.3)',
 	},

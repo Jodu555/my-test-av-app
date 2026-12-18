@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
 		width: 270,
 		height: 270,
 		borderRadius: 135,
-		backgroundColor: 'rgba(229, 9, 26, 0.13)',
+		backgroundColor: COLORS.accentSoft,
 	},
 	scroll: {
 		flexGrow: 1,
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 8,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderRadius: RADIUS.sm,
 		paddingHorizontal: 11,
 		paddingVertical: 9,

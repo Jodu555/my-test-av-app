@@ -10,7 +10,7 @@ import {
 	View,
 	useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS, RADIUS } from '@/constants/theme';
 import { AddToPlaylistModal } from '@/components/AddToPlaylistModal';
@@ -169,10 +169,10 @@ export default function FranchiseDetailScreen() {
 	if (loading) {
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
+				<View style={styles.flex}>
 					<StackHeader title="Franchise" />
 					<LoadingView message="Loading franchise…" />
-				</SafeAreaView>
+				</View>
 			</View>
 		);
 	}
@@ -181,7 +181,7 @@ export default function FranchiseDetailScreen() {
 		const notFound = !franchise || /not found/i.test(error);
 		return (
 			<View style={styles.root}>
-				<SafeAreaView style={styles.flex} edges={['bottom']}>
+				<View style={styles.flex}>
 					<StackHeader title="Franchise" />
 					{notFound ? (
 						<EmptyState
@@ -199,7 +199,7 @@ export default function FranchiseDetailScreen() {
 							onRetry={() => setReloadKey((key) => key + 1)}
 						/>
 					)}
-				</SafeAreaView>
+				</View>
 			</View>
 		);
 	}
@@ -220,7 +220,7 @@ export default function FranchiseDetailScreen() {
 					setSelectedSection(active);
 				}}
 				style={styles.flex}
-				contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 28 }}
+				contentContainerStyle={{ paddingBottom: 36 }}
 				showsVerticalScrollIndicator={false}
 			>
 				<View style={[styles.hero, { height: heroHeight }]}>
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
 		marginHorizontal: 16,
 		marginTop: 8,
 		marginBottom: 4,
-		backgroundColor: COLORS.accentSoft,
+		backgroundColor: COLORS.dangerSoft,
 		borderRadius: 12,
 		padding: 10,
 	},

@@ -10,7 +10,6 @@ import {
 	Text,
 	View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StackHeader } from '@/components/StackHeader';
 import { Button } from '@/components/ui/Button';
@@ -319,7 +318,7 @@ export default function HistoryScreen() {
 
 	return (
 		<View style={styles.root}>
-			<SafeAreaView style={styles.flex} edges={['bottom']}>
+			<View style={styles.flex}>
 				<StackHeader title="Watch history" />
 
 				<View style={styles.intro}>
@@ -496,7 +495,7 @@ export default function HistoryScreen() {
 						}
 					/>
 				)}
-			</SafeAreaView>
+			</View>
 		</View>
 	);
 }

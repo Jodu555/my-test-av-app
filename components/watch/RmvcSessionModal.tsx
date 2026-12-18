@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
 		backgroundColor: COLORS.surface,
 		borderRadius: RADIUS.xl,
 		borderWidth: 1,
-		borderColor: 'rgba(229,9,26,0.35)',
+		borderColor: COLORS.accentBorder,
 		padding: 20,
 		marginTop: 14,
 	},

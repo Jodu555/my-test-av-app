@@ -35,7 +35,7 @@ export function ErrorView({
 }) {
 	return (
 		<View style={[styles.container, compact && styles.containerCompact]}>
-			<View style={[styles.iconCircle, { backgroundColor: COLORS.accentSoft }]}>
+			<View style={[styles.iconCircle, { backgroundColor: COLORS.dangerSoft }]}>
 				<Ionicons name="alert-circle-outline" size={32} color="#ff6b76" />
 			</View>
 			<Text style={styles.title}>{title}</Text>
