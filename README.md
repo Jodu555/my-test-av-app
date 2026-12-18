@@ -70,12 +70,13 @@ v2 HTTP endpoint.
 
 The five tabs stay visible on signed-in pages, including series and movie
 details. The bar hides during fullscreen playback and while the native
-keyboard is open.
+keyboard is open. On Android the video stays above the episode list as you
+scroll through the details.
 
 Tap the video to show or hide controls. Double-tap the left or right side to
 seek five seconds, or drag the video or timeline to scrub. The same controls
 work in fullscreen, including speed, volume and picture-in-picture on supported
-devices. Use the collapse button, Android Back or Escape to exit fullscreen.
+devices. Use the top-left back arrow, Android Back or Escape to exit fullscreen.
 Switching fullscreen or changing languages retains the position and play/pause
 state.
 

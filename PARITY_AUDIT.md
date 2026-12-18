@@ -9,7 +9,7 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
 
 | Priority | Finding | User impact and verification needed |
 | --- | --- | --- |
-| High | Native playback needs device testing. | Both platform bundles export. Check touch seeking, language changes, background audio, screen sleep, picture-in-picture and interruption recovery on iOS and Android. On a fresh native build, confirm that fullscreen rotates to landscape and exiting restores portrait. |
+| High | Verify the Android fullscreen fix on a phone. | The previous build showed only the title on a black screen. Enter fullscreen while loading, playing and paused. Check for visible frames, tap to reveal the timeline, then exit with the top-left arrow and confirm portrait and position are restored. Also check touch seeking, language changes, background audio, screen sleep, picture-in-picture and interruption recovery on iOS and Android. |
 | High | Live integration remains unverified. | The browser exercise used a local REST and Socket.IO server. Check persistence after reconnect, progress on two devices, real video range requests, email verification, and permissions with separate user, moderator and administrator accounts. Exercise destructive actions only on disposable staging data. |
 | Medium | v2 supplies no intro/outro timing data in the inspected watch response. | The player supports markers and manual or automatic skipping if `watchableEntitys[].segments` is supplied. Following Nuxt's `ExtendedVideo.vue`, it interprets `startms` and `endms` as seconds. Confirm the transport and units if the server adds this feature. |
 | Medium | Release language is absent from the calendar response. | Filters use AniWorld and STO, along with playlist and watched status. A language filter needs per-release language data. |
@@ -44,6 +44,10 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
 
 - TypeScript (`npx tsc --noEmit --pretty false`) and Expo lint passed.
 - Expo exported Android and iOS Hermes bundles and 28 static web routes.
+- With Android's video module mocked, the watch screen kept one video view
+  across rotation, kept controls visible while waiting for the first frame,
+  and handled both exit methods. React Native's Yoga layout engine placed the
+  controls inside the simulated screen bounds. Device rendering remains unverified.
 - Chromium passed a run with 159 requests against a local API and Socket.IO
   fixture with a 45-second test video. Checks covered sign-in, sign-out and Back, protected links,
   onboarding skip, search, picker settings and remote updates, Browse/List,
@@ -56,7 +60,8 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
   from detail screens to the originating tab. Fullscreen checks covered the
   same video element across transitions, play/pause, touch double-taps,
   timeline and surface scrubbing, speed, mute, auto-hide, end of playback,
-  replay and Escape. Chromium entered and exited picture-in-picture. Separate
+  replay and Escape. Screenshot checks confirmed a moving color test pattern
+  was visible inline and fullscreen. Chromium entered and exited picture-in-picture. Separate
   tests simulated unavailable fullscreen and picture-in-picture APIs.
 - The same run opened the Admin sections and exercised role restrictions,
   todo creation/editing and conversion, cache creation and inspection, and

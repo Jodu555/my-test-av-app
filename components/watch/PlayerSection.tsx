@@ -4,10 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
-import { VideoPlayer, type SeekRequest } from '@/components/VideoPlayer';
 import { RmvcSessionModal } from '@/components/watch/RmvcSessionModal';
 import { COLORS, RADIUS } from '@/constants/theme';
-import type { VideoSegment } from '@/types';
 
 export interface LanguageOption {
 	lang: string;
@@ -16,30 +14,15 @@ export interface LanguageOption {
 
 interface PlayerSectionProps {
 	fullscreen: boolean;
-	onToggleFullscreen: () => void;
-	entityUUID: string;
 	entityTitle: string;
-	title?: string;
-	showTitleContainer?: boolean;
-	initialVolume?: number;
 	entitySubtitle: string;
-	sourceUrl: string | null;
-	developerMode?: boolean;
-	segments?: VideoSegment[];
-	skipSegments?: boolean;
-	previewUrl?: (time: number) => string;
+	hasSource: boolean;
 	languages: LanguageOption[];
 	activeLanguage?: string | null;
-	autoPlayOnMount: boolean;
 	paused?: boolean;
-	seekRequest: SeekRequest | null;
 	showJumpToLatest: boolean;
 	latestTimeLabel?: string;
 	onJumpToLatest: () => void;
-	onTimeUpdate: (time: number) => void;
-	onEnded: (time: number) => void;
-	onPlayingChange: (isPlaying: boolean) => void;
-	onVolumeChange?: (volume: number) => void;
 	onSelectLanguage: (lang: string) => void;
 	canPrevious: boolean;
 	canNext: boolean;
@@ -50,30 +33,15 @@ interface PlayerSectionProps {
 
 export function PlayerSection({
 	fullscreen,
-	onToggleFullscreen,
-	entityUUID,
 	entityTitle,
-	title,
-	showTitleContainer = true,
-	initialVolume,
 	entitySubtitle,
-	sourceUrl,
-	developerMode,
-	segments,
-	skipSegments,
-	previewUrl,
+	hasSource,
 	languages,
 	activeLanguage,
-	autoPlayOnMount,
 	paused = false,
-	seekRequest,
 	showJumpToLatest,
 	latestTimeLabel,
 	onJumpToLatest,
-	onTimeUpdate,
-	onEnded,
-	onPlayingChange,
-	onVolumeChange,
 	onSelectLanguage,
 	canPrevious,
 	canNext,
@@ -83,46 +51,18 @@ export function PlayerSection({
 }: PlayerSectionProps) {
 	const [rmvcOpen, setRmvcOpen] = useState(false);
 	return (
-		<View style={fullscreen && styles.fill}>
-			<View style={[styles.playerWrap, fullscreen && styles.fill]}>
-				{sourceUrl ? (
-					<VideoPlayer
-						key={entityUUID}
-						fullscreen={fullscreen}
-						onToggleFullscreen={onToggleFullscreen}
-						sourceUrl={sourceUrl}
-						developerMode={developerMode}
-						segments={segments}
-						skipSegments={skipSegments}
-						previewUrl={previewUrl}
-						entityKey={entityUUID}
-						autoPlayOnMount={autoPlayOnMount}
-						paused={paused}
-						seekRequest={seekRequest}
-						title={title ?? entityTitle}
-						showTitleContainer={showTitleContainer}
-						initialVolume={initialVolume}
-						canPrevious={canPrevious}
-						canNext={canNext}
-						onPrevious={onPrevious}
-						onNext={onNext}
-						onTimeUpdate={onTimeUpdate}
-						onEnded={onEnded}
-						onPlayingChange={onPlayingChange}
-						onVolumeChange={onVolumeChange}
-					/>
-				) : (
-					<View style={styles.noSource}>
-						<Ionicons name="cloud-offline-outline" size={34} color={COLORS.muted} />
-						<Text style={styles.noSourceTitle}>No playable source</Text>
-						<Text style={styles.noSourceText}>
-							No playable language is available for this title.
-						</Text>
-					</View>
-				)}
-			</View>
+		<View style={fullscreen && styles.hidden}>
+			{!hasSource && (
+				<View style={styles.noSource}>
+					<Ionicons name="cloud-offline-outline" size={34} color={COLORS.muted} />
+					<Text style={styles.noSourceTitle}>No playable source</Text>
+					<Text style={styles.noSourceText}>
+						No playable language is available for this title.
+					</Text>
+				</View>
+			)}
 
-			<View style={[styles.panel, fullscreen && styles.hidden]}>
+			<View style={styles.panel}>
 				<View style={styles.titleRow}>
 					<View style={styles.titleBlock}>
 						<Text style={styles.entityTitle} numberOfLines={2}>
@@ -138,7 +78,7 @@ export function PlayerSection({
 						containerSize={34}
 						size={18}
 						accessibilityLabel="Open remote video control"
-						disabled={!sourceUrl}
+						disabled={!hasSource}
 						onPress={() => setRmvcOpen(true)}
 					/>
 					<IconButton
@@ -230,7 +170,7 @@ export function PlayerSection({
 					/>
 				</View>
 			</View>
-			{!paused && sourceUrl ? <RmvcSessionModal
+			{!paused && hasSource ? <RmvcSessionModal
 				visible={rmvcOpen}
 				onClose={() => setRmvcOpen(false)}
 			/> : null}
@@ -239,12 +179,7 @@ export function PlayerSection({
 }
 
 const styles = StyleSheet.create({
-	fill: { flex: 1 },
 	hidden: { display: 'none' },
-	playerWrap: {
-		width: '100%',
-		backgroundColor: COLORS.black,
-	},
 	noSource: {
 		width: '100%',
 		aspectRatio: 16 / 9,

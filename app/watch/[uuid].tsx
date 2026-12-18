@@ -3,6 +3,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+	Platform,
 	Pressable,
 	ScrollView,
 	StyleSheet,
@@ -25,7 +26,7 @@ import {
 	RelatedSeriesRail,
 	type WatchNotice,
 } from '@/components/watch/WatchExtras';
-import type { SeekRequest } from '@/components/VideoPlayer';
+import { VideoPlayer, type SeekRequest } from '@/components/VideoPlayer';
 import { IconButton } from '@/components/ui/IconButton';
 import { EmptyState, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import { COLORS, RADIUS } from '@/constants/theme';
@@ -54,6 +55,10 @@ import type {
 import { Role } from '@/types';
 
 type ContentTab = 'seasons' | 'movies';
+
+// On Android the video and its controls need a bounded parent throughout
+// rotation. Keep them on the screen itself, outside the scrolling details.
+const dockPlayer = Platform.OS === 'android';
 
 function firstParam(value: string | string[] | undefined): string {
 	return Array.isArray(value) ? value[0] ?? '' : value ?? '';
@@ -1162,7 +1167,7 @@ export default function WatchScreen() {
 		isFocused && hasOverview && !isDisabled && !!playerSourceUrl,
 	);
 	const toggleFullscreen = useCallback(() => {
-		scrollRef.current?.scrollTo({ y: 0, animated: false });
+		if (!dockPlayer) scrollRef.current?.scrollTo({ y: 0, animated: false });
 		toggle();
 	}, [toggle]);
 
@@ -1220,52 +1225,69 @@ export default function WatchScreen() {
 		);
 	}
 
+	const previous = () => { void switchTo(-1, false); };
+	const next = () => { void switchTo(1, false); };
+	const player = selectedEntity && playerSourceUrl ? (
+		<VideoPlayer
+			key={selectedEntity.UUID}
+			entityKey={selectedEntity.UUID}
+			fullscreen={fullscreen}
+			onToggleFullscreen={toggleFullscreen}
+			title={playerTitle || entityTitle}
+			showTitleContainer={user?.settings?.showVideoTitleContainer?.value !== false}
+			initialVolume={user?.settings?.volume?.value ?? 1}
+			sourceUrl={playerSourceUrl}
+			developerMode={user?.settings.developerMode.value}
+			segments={selectedWatchableEntity?.segments}
+			skipSegments={user?.settings.skipSegments.value}
+			previewUrl={(time) => selectedWatchableEntity ? previewImageUrl(
+				seriesUUID, selectedWatchableEntity.watchable_UUID, selectedWatchableEntity.UUID,
+				`preview${Math.max(1, Math.floor(time / 10))}.jpg`, authToken,
+			) : ''}
+			autoPlayOnMount={autoPlayOnMount}
+			paused={!isFocused}
+			seekRequest={seekRequest?.entity === selectedEntity.UUID ? seekRequest : null}
+			onTimeUpdate={handlePlaybackTimeUpdate}
+			onEnded={handlePlaybackEnded}
+			onPlayingChange={(playing) => handleEntityPlayingChange(selectedEntity.UUID, playing)}
+			onVolumeChange={handleVolumeChange}
+			canPrevious={canNavigate.prev}
+			canNext={canNavigate.next}
+			onPrevious={previous}
+			onNext={next}
+		/>
+	) : null;
+
 	return (
 		<View ref={container} style={[styles.root, fullscreen && styles.fullscreen]}>
 			{!fullscreen && <StackHeader title={displayTitle || 'Watch'} right={headerRight} />}
+			{dockPlayer && player}
 
 			<ScrollView
 				ref={scrollRef}
-				style={styles.flex}
+				style={fullscreen && dockPlayer ? styles.hidden : styles.flex}
 				scrollEnabled={!fullscreen}
 				contentContainerStyle={fullscreen ? styles.flex : styles.scrollContent}
 				showsVerticalScrollIndicator={false}
 			>
+				{!dockPlayer && player}
 				{selectedEntity ? (
 					<PlayerSection
 						fullscreen={fullscreen}
-						onToggleFullscreen={toggleFullscreen}
-						entityUUID={selectedEntity.UUID}
 						entityTitle={entityTitle}
-						title={playerTitle}
-						showTitleContainer={user?.settings?.showVideoTitleContainer?.value !== false}
-						initialVolume={user?.settings?.volume?.value ?? 1}
 						entitySubtitle={entitySubtitle}
-						sourceUrl={playerSourceUrl}
-						developerMode={user?.settings.developerMode.value}
-						segments={selectedWatchableEntity?.segments}
-						skipSegments={user?.settings.skipSegments.value}
-						previewUrl={(time) => selectedWatchableEntity ? previewImageUrl(
-							seriesUUID, selectedWatchableEntity.watchable_UUID, selectedWatchableEntity.UUID,
-							`preview${Math.max(1, Math.floor(time / 10))}.jpg`, authToken,
-						) : ''}
+						hasSource={!!playerSourceUrl}
 						languages={languageOptions}
 						activeLanguage={selectedWatchableEntity?.lang ?? null}
-						autoPlayOnMount={autoPlayOnMount}
 						paused={!isFocused}
-						seekRequest={seekRequest?.entity === selectedEntity.UUID ? seekRequest : null}
 						showJumpToLatest={showJumpToLatest}
 						latestTimeLabel={currentHistoryEntry ? formatDuration(currentHistoryEntry.watchTime) : undefined}
 						onJumpToLatest={() => currentHistoryEntry && resumeEntry(currentHistoryEntry)}
-						onTimeUpdate={handlePlaybackTimeUpdate}
-						onEnded={handlePlaybackEnded}
-						onPlayingChange={(playing) => handleEntityPlayingChange(selectedEntity.UUID, playing)}
-						onVolumeChange={handleVolumeChange}
 						onSelectLanguage={handleSelectLanguage}
 						canPrevious={canNavigate.prev}
 						canNext={canNavigate.next}
-						onPrevious={() => { void switchTo(-1, false); }}
-						onNext={() => { void switchTo(1, false); }}
+						onPrevious={previous}
+						onNext={next}
 						onClose={closePlayer}
 					/>
 				) : editingSeries ? (

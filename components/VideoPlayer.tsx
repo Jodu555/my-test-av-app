@@ -11,13 +11,14 @@ import {
 	PanResponder,
 	Platform,
 	Pressable,
+	ScrollView,
 	StyleSheet,
 	Text,
 	View,
 	type GestureResponderEvent,
 	type LayoutChangeEvent,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS, RADIUS } from '@/constants/theme';
 import { Details, Disclosure } from '@/components/ToolPanel';
@@ -65,6 +66,7 @@ const PROGRESS_SEND_INTERVAL_MS = 5000;
 const CONTROLS_HIDE_DELAY_MS = 3600;
 const DOUBLE_TAP_MS = 280;
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+const android = Platform.OS === 'android';
 
 function clamp(value: number, min: number, max: number): number {
 	if (!Number.isFinite(value)) return min;
@@ -231,6 +233,7 @@ export function VideoPlayer({
 	onPlayingChange,
 }: VideoPlayerProps) {
 	const insets = useSafeAreaInsets();
+	const frame = useSafeAreaFrame();
 	const initialVolumeRef = useRef(clamp(initialVolume, 0, 1));
 	// Keep the native player alive across language changes. replaceAsync below
 	// restores the old position and playback state after the new source loads.
@@ -271,6 +274,7 @@ export function VideoPlayer({
 	const [volume, setVolume] = useState(initialVolumeRef.current);
 	const [muted, setMuted] = useState(player.muted);
 	const [pictureInPicture, setPictureInPicture] = useState(false);
+	const [firstFrameRendered, setFirstFrameRendered] = useState(false);
 	const [feedback, setFeedback] = useState<string | null>(null);
 	const [videoLayoutWidth, setVideoLayoutWidth] = useState(0);
 
@@ -372,7 +376,7 @@ export function VideoPlayer({
 		if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
 		lastTapRef.current = { time: 0, x: 0 };
 		bumpInteraction();
-	}, [fullscreen, bumpInteraction]);
+	}, [fullscreen, frame.width, frame.height, bumpInteraction]);
 
 	const showFeedback = useCallback((message: string) => {
 		setFeedback(message);
@@ -504,6 +508,7 @@ export function VideoPlayer({
 		const previousTime = web ? webSnapshot.current.time : player.currentTime || 0;
 
 		previousRef.current = { entityKey, sourceUrl };
+		setFirstFrameRendered(false);
 		setErrorMessage(null);
 		setEnded(false);
 		setScrubPreview(null);
@@ -569,10 +574,12 @@ export function VideoPlayer({
 		}
 	}, [seekRequest, player]);
 
-	// Auto-hide controls while playing.
+	// Audio can start before Android has painted any video. Keep the controls
+	// available until the first frame, even if playback reports "playing".
+	const waitingForFrame = android && !firstFrameRendered;
 	useEffect(() => {
 		clearHideTimer();
-		if (!controlsVisible || !isPlaying || scrubbing || ended || errorMessage) return;
+		if (!controlsVisible || !isPlaying || waitingForFrame || scrubbing || ended || errorMessage) return;
 		hideTimerRef.current = setTimeout(() => {
 			setControlsVisible(false);
 		}, CONTROLS_HIDE_DELAY_MS);
@@ -580,6 +587,7 @@ export function VideoPlayer({
 	}, [
 		controlsVisible,
 		isPlaying,
+		waitingForFrame,
 		scrubbing,
 		ended,
 		errorMessage,
@@ -919,6 +927,7 @@ export function VideoPlayer({
 	const handleRetry = async () => {
 		if (retrying) return;
 		setRetrying(true);
+		setFirstFrameRendered(false);
 		setErrorMessage(null);
 		setEnded(false);
 		const current = player.currentTime || 0;
@@ -947,7 +956,7 @@ export function VideoPlayer({
 		status === 'readyToPlay' &&
 		bufferedPosition > 0 &&
 		bufferedPosition <= currentTime + 0.15;
-	const showControls = controlsVisible || scrubbing || ended;
+	const showControls = controlsVisible || scrubbing || ended || waitingForFrame;
 	const volumeIcon = muted || volume <= 0.001 ? 'volume-mute' : volume < 0.5 ? 'volume-low' : 'volume-high';
 	const left = fullscreen ? insets.left : 0;
 	const right = fullscreen ? insets.right : 0;
@@ -956,26 +965,39 @@ export function VideoPlayer({
 	const wide = availableWidth >= 540;
 	const controlSize = wide ? styles.largeControl : styles.iconButton;
 	const aboveControls = (wide ? 104 : 80) + bottom;
+	// The root safe-area frame follows Android's actual edge-to-edge window,
+	// including rotation and multi-window resizing. Insets apply only to controls.
+	const surfaceSize = android
+		? fullscreen
+			? { width: frame.width, height: frame.height }
+			: { height: Math.min(frame.width * 9 / 16, frame.height * 0.45) }
+		: fullscreen ? styles.fullscreen : styles.inline;
 
 	const surface = (
 		<View
-			style={[styles.container, fullscreen ? styles.fullscreen : styles.inline]}
+			style={[styles.container, surfaceSize]}
 			onLayout={handleLayout}
 		>
-			<VideoView
-				key={web ? sourceUrl : entityKey}
-				ref={videoViewRef}
-				player={player}
-				style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]}
-				crossOrigin={web ? 'anonymous' : undefined}
-				nativeControls={false}
-				contentFit="contain"
-				allowsFullscreen={false}
-				allowsPictureInPicture
-				playsInline
-				onPictureInPictureStart={() => setPictureInPicture(true)}
-				onPictureInPictureStop={() => { setPictureInPicture(false); bumpInteraction(); }}
-			/>
+			{/* TextureView stays in the Android view hierarchy beneath the RN
+			    overlays. Never swap surface types when entering fullscreen. */}
+			<View pointerEvents="none" style={StyleSheet.absoluteFill}>
+				<VideoView
+					key={web ? sourceUrl : entityKey}
+					ref={videoViewRef}
+					player={player}
+					style={styles.video}
+					surfaceType={android ? 'textureView' : undefined}
+					crossOrigin={web ? 'anonymous' : undefined}
+					nativeControls={false}
+					contentFit="contain"
+					allowsFullscreen={false}
+					allowsPictureInPicture
+					playsInline
+					onFirstFrameRender={() => setFirstFrameRendered(true)}
+					onPictureInPictureStart={() => setPictureInPicture(true)}
+					onPictureInPictureStop={() => { setPictureInPicture(false); bumpInteraction(); }}
+				/>
+			</View>
 
 			{/* Keep surface swipes separate from timeline and volume drags. */}
 			<View style={StyleSheet.absoluteFill} {...scrubPanResponder.panHandlers}>
@@ -992,7 +1014,7 @@ export function VideoPlayer({
 					pointerEvents="none"
 					colors={['rgba(0,0,0,0.62)', 'rgba(0,0,0,0)']}
 					style={[styles.titleOverlay, fullscreen && {
-						paddingTop: insets.top + 16, paddingLeft: left + 18, paddingRight: right + 18,
+						paddingTop: insets.top + 20, paddingLeft: left + 62, paddingRight: right + 18,
 					}]}
 				>
 					<Text style={styles.titleText} numberOfLines={1}>
@@ -1031,7 +1053,7 @@ export function VideoPlayer({
 				</Pressable>
 			)}
 			{showControls && !errorMessage ? (
-				<View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+				<View style={StyleSheet.absoluteFill} collapsable={false} pointerEvents="box-none">
 					<LinearGradient
 						pointerEvents="none"
 						colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.78)']}
@@ -1212,17 +1234,17 @@ export function VideoPlayer({
 									<MaterialIcons name="picture-in-picture-alt" size={22} color={pictureInPicture ? COLORS.accentLight : COLORS.white} />
 								</Pressable>
 
-								<Pressable
+								{!fullscreen && <Pressable
 									accessibilityRole="button"
-									accessibilityLabel={fullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+									accessibilityLabel="Fullscreen"
 									onPress={onToggleFullscreen}
 									style={({ pressed }) => [
 										controlSize,
 										pressed && styles.controlPressed,
 									]}
 								>
-									<Ionicons name={fullscreen ? 'contract-outline' : 'expand-outline'} size={21} color={COLORS.white} />
-								</Pressable>
+									<Ionicons name="expand-outline" size={21} color={COLORS.white} />
+								</Pressable>}
 							</View>
 						</View>
 					) : null}
@@ -1287,28 +1309,31 @@ export function VideoPlayer({
 					</Pressable>
 				</View>
 			) : null}
-			{fullscreen && (ended || errorMessage) ? (
+			{fullscreen && (showControls || !isPlaying || showLoading || isBuffering || errorMessage) ? (
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel="Exit fullscreen"
 					onPress={onToggleFullscreen}
-					style={[styles.largeControl, styles.exitOverlay, { top: insets.top + 8, right: right + 8 }]}
+					style={[styles.largeControl, styles.exitOverlay, { top: insets.top + 6, left: left + 8 }]}
 				>
-					<Ionicons name="contract-outline" size={23} color={COLORS.white} />
+					<Ionicons name="chevron-back" size={26} color={COLORS.white} />
 				</Pressable>
 			) : null}
 		</View>
 	);
+	const diagnostics = developerMode && !fullscreen && (
+		<Disclosure title="Playback diagnostics" summary={`${status} · ${formatDuration(currentTime)} / ${formatDuration(duration)}`}>
+			<Details value={{
+				entity: entityKey, status, isPlaying, firstFrameRendered, ended, currentTime, duration, bufferedPosition,
+				speed, volume, muted, chapters, skipped: [...skipped.current],
+			}} />
+		</Disclosure>
+	);
 	return <>
 		{surface}
-		{developerMode && !fullscreen && (
-			<Disclosure title="Playback diagnostics" summary={`${status} · ${formatDuration(currentTime)} / ${formatDuration(duration)}`}>
-				<Details value={{
-					entity: entityKey, status, isPlaying, ended, currentTime, duration, bufferedPosition,
-					speed, volume, muted, chapters, skipped: [...skipped.current],
-				}} />
-			</Disclosure>
-		)}
+		{android && diagnostics ? (
+			<ScrollView style={{ flexGrow: 0, maxHeight: frame.height * 0.25 }}>{diagnostics}</ScrollView>
+		) : diagnostics}
 	</>;
 }
 
@@ -1318,9 +1343,10 @@ const styles = StyleSheet.create({
 		backgroundColor: COLORS.black,
 		overflow: 'hidden',
 	},
+	video: { width: '100%', height: '100%' },
 	inline: { aspectRatio: 16 / 9 },
 	fullscreen: { flex: 1 },
-	exitOverlay: { position: 'absolute', backgroundColor: COLORS.overlay, borderRadius: 22 },
+	exitOverlay: { position: 'absolute', zIndex: 3, backgroundColor: COLORS.overlay, borderRadius: 22 },
 	flexSpacer: {
 		flex: 1,
 	},
