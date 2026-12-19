@@ -48,6 +48,14 @@ The Socket.IO settings connection uses the same API origin automatically
 Settings in the Account tab are editable from a native bottom sheet styled after
 the Nuxt `SettingsDrawer`. It supports language selection, playback toggles, the
 season-picker layout with live preview, and resetting to the CineFinn defaults.
+Swipe down on the handle or header to close Settings, Sort titles or Add to
+playlist. You can scroll the contents independently.
+
+**Developer info** shows the live socket status and CineFinn client UUID above
+the tabs. **Account → Developer diagnostics** also shows the current Socket.IO
+connection ID, which can change on reconnect. Moderators and administrators can
+long-press **Account** to toggle developer info without leaving the current page.
+A regular tap still opens Account.
 
 Changes are applied optimistically and saved through the v2 Socket.IO API
 (`{ type: 'client', authToken, uniqueID }` handshake, `updateSettings`, and

@@ -16,6 +16,9 @@ const registry: JobRegistryEntry[] = [
 
 export function AccountJobs({ history = false }: { history?: boolean }) {
 	const user = useStore((state) => state.user);
+	const socketStatus = useStore((state) => state.socketStatus);
+	const socketUUID = useStore((state) => state.socketUUID);
+	const socketID = useStore((state) => state.socketID);
 	const jobs = useStore((state) => state.jobs);
 	const loading = useStore((state) => state.jobsLoading);
 	const loadError = useStore((state) => state.jobsError);
@@ -85,6 +88,7 @@ export function AccountJobs({ history = false }: { history?: boolean }) {
 		</>}
 		{!history && user.settings.developerMode.value && <Disclosure title="Developer diagnostics">
 			<Details value={{
+				socket: { status: socketStatus, socketUUID, socketID },
 				user: { UUID: user.UUID, username: user.username, role: user.role, status: user.status, activity: user.activityDetails },
 				settings: user.settings, registry: allowed, jobs: visible,
 			}} />

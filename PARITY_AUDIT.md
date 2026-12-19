@@ -39,11 +39,22 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
   because the server's `POST /index` and cover upload require that role.
 - The main authenticated socket is shared across screens. Remote control uses
   a separate `rmvcEmitter` connection while pairing or controlling a player.
+  Developer info shows the main socket's status and client UUID (`uniqueID`)
+  above the tabs. Account diagnostics also show the per-connection Socket.IO ID.
 
 ## Verification
 
 - TypeScript (`npx tsc --noEmit --pretty false`) and Expo lint passed.
 - Expo exported Android and iOS Hermes bundles and 28 static web routes.
+- Chromium touch tests covered long-pressing Account as a moderator and
+  administrator, the regular user restriction, uninterrupted playback, and
+  settings sync after reconnecting to a local Socket.IO server. The client
+  UUID stayed constant while the connection ID changed.
+- Chromium showed a white check for the selected, completed timeline season
+  and green progress across all four picker layouts. Swiping the Settings,
+  Sort titles and Add to playlist headers dismissed the sheets. Short or
+  cancelled pulls returned to the starting position, and scrolling Settings
+  left its header in place. Check native gesture handling on a phone.
 - With Android's video module mocked, the watch screen kept one video view
   across rotation, kept controls visible while waiting for the first frame,
   and handled both exit methods. React Native's Yoga layout engine placed the

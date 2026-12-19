@@ -22,6 +22,7 @@ import { SeriesCard } from '@/components/SeriesCard';
 import { GlobalSearchButton } from '@/components/GlobalSearch';
 import { StackHeader } from '@/components/StackHeader';
 import { IconButton } from '@/components/ui/IconButton';
+import { SheetOverlay, SwipeableSheet } from '@/components/ui/SwipeableSheet';
 import { EmptyState, ErrorView, LoadingView } from '@/components/ui/StateViews';
 import useStore from '@/hooks/useStore';
 import { parseDateValue } from '@/lib/format';
@@ -329,15 +330,15 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 				statusBarTranslucent
 				onRequestClose={() => setSortOpen(false)}
 			>
-				<View style={styles.modalOverlay}>
-					<Pressable
-						style={StyleSheet.absoluteFill}
-						accessibilityLabel="Close sorting options"
-						onPress={() => setSortOpen(false)}
-					/>
-					<View style={[styles.sortSheet, { paddingBottom: Math.max(insets.bottom, 14) + 12 }]}>
-						<View style={styles.sheetHandle} />
-						<Text style={styles.sheetTitle}>Sort titles</Text>
+				<SheetOverlay closeLabel="Close sorting options" onClose={() => setSortOpen(false)}>
+					<SwipeableSheet
+						style={[styles.sortSheet, { paddingBottom: Math.max(insets.bottom, 14) + 12 }]}
+						onClose={() => setSortOpen(false)}
+						header={<>
+							<View style={styles.sheetHandle} />
+							<Text style={styles.sheetTitle}>Sort titles</Text>
+						</>}
+					>
 						{SORT_OPTIONS.map((option) => {
 							const active = sortBy === option.key;
 							return (
@@ -378,8 +379,8 @@ function Grid({ list, storageKey }: { list: boolean; storageKey: string }) {
 								</Pressable>
 							);
 						})}
-					</View>
-				</View>
+					</SwipeableSheet>
+				</SheetOverlay>
 			</Modal>
 		</View>
 	);
@@ -502,11 +503,6 @@ const styles = StyleSheet.create({
 		justifyContent: 'space-between',
 		marginBottom: 18,
 	},
-	modalOverlay: {
-		flex: 1,
-		backgroundColor: COLORS.backdrop,
-		justifyContent: 'flex-end',
-	},
 	sortSheet: {
 		backgroundColor: COLORS.surface,
 		borderTopLeftRadius: 24,
@@ -515,9 +511,9 @@ const styles = StyleSheet.create({
 		borderBottomWidth: 0,
 		borderColor: COLORS.border,
 		paddingHorizontal: 18,
-		paddingTop: 10,
 	},
 	sheetHandle: {
+		marginTop: 10,
 		alignSelf: 'center',
 		width: 42,
 		height: 4,

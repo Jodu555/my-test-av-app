@@ -10,7 +10,15 @@ import {
 	normalizeSettings,
 	saveSeasonPickerOverlay,
 } from '@/lib/settings';
-import { emitSocketEvent, getPendingSettings, getSocketUniqueID, isSocketConnected } from '@/lib/socketClient';
+import {
+	emitSocketEvent,
+	getActiveSocket,
+	getPendingSettings,
+	getSocketUniqueID,
+	isSocketConnected,
+	queueSettingsUpdate,
+	type SocketStatus,
+} from '@/lib/socketClient';
 import { Role } from '@/types';
 import type {
 	Account,
@@ -140,8 +148,10 @@ function createContentState() {
 		healthReachable: true,
 		motd: null as Motd | null,
 		serverVersion: '',
-		socketStatus: 'idle' as 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error',
+		socketStatus: 'idle' as SocketStatus,
 		socketError: '',
+		socketUUID: '',
+		socketID: '',
 		updateAvailable: false,
 		globalNotice: '',
 		reloadNonce: 0,
@@ -193,6 +203,7 @@ interface StoreState extends ReturnType<typeof createContentState> {
 	logout: () => Promise<void>;
 	fetchAuthInfo: (overrideToken?: string) => Promise<Account | null>;
 	setUserSettings: (settings: unknown) => void;
+	toggleDeveloperMode: () => void;
 	applyRemoteSettings: (settings: unknown) => void;
 	checkRegisterEnabled: () => Promise<boolean | null>;
 	onboardingStepOne: (email: string) => Promise<ActionResult>;
@@ -367,6 +378,18 @@ const useStore = create<StoreState>()((set, get) => ({
 					}
 				: {},
 		);
+	},
+
+	toggleDeveloperMode: () => {
+		const { user, setUserSettings } = get();
+		if (!user || user.role < Role.Mod) return;
+		const { settings } = user;
+		const next = {
+			...settings,
+			developerMode: { ...settings.developerMode, value: !settings.developerMode.value },
+		};
+		setUserSettings(next);
+		queueSettingsUpdate(next, false);
 	},
 
 	applyRemoteSettings: (settings) => {
@@ -622,7 +645,14 @@ const useStore = create<StoreState>()((set, get) => ({
 	},
 
 	setSocketStatus: (socketStatus, socketError = '') => {
-		set({ socketStatus, socketError });
+		const socket = socketStatus === 'idle' ? null : getActiveSocket();
+		set({
+			socketStatus,
+			socketError,
+			// CineFinn's handshake ID survives reconnects; Socket.IO assigns a new ID per connection.
+			socketUUID: socket ? getSocketUniqueID() : '',
+			socketID: socketStatus === 'connected' ? socket?.id ?? '' : '',
+		});
 	},
 
 	markUpdateAvailable: () => set({ updateAvailable: true }),

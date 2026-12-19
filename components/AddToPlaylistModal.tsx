@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, RADIUS } from '@/constants/theme';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
+import { SheetOverlay, SwipeableSheet } from '@/components/ui/SwipeableSheet';
 import { TextField } from '@/components/ui/TextField';
 import useStore from '@/hooks/useStore';
 
@@ -131,34 +132,32 @@ export function AddToPlaylistModal({
 				style={styles.flex}
 				behavior={Platform.OS === 'ios' ? 'padding' : undefined}
 			>
-				<View style={styles.overlay}>
-					<Pressable
-						style={StyleSheet.absoluteFill}
-						accessibilityLabel="Close add to playlist"
-						onPress={() => {
-							if (!busy) onClose();
-						}}
-					/>
-					<View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 14) + 12 }]}>
-						<View style={styles.handle} />
-						<View style={styles.header}>
-							<View style={styles.headerText}>
-								<Text style={styles.title}>Add to playlist</Text>
-								{seriesTitle ? (
-									<Text style={styles.subtitle} numberOfLines={2}>
-										{seriesTitle}
-									</Text>
-								) : null}
+				<SheetOverlay closeLabel="Close add to playlist" onClose={onClose} disabled={busy}>
+					<SwipeableSheet
+						style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 14) + 12 }]}
+						onClose={onClose}
+						disabled={busy}
+						header={<>
+							<View style={styles.handle} />
+							<View style={styles.header}>
+								<View style={styles.headerText}>
+									<Text style={styles.title}>Add to playlist</Text>
+									{seriesTitle ? (
+										<Text style={styles.subtitle} numberOfLines={2}>
+											{seriesTitle}
+										</Text>
+									) : null}
+								</View>
+								<IconButton
+									name="close"
+									variant="ghost"
+									accessibilityLabel="Close"
+									disabled={busy}
+									onPress={onClose}
+								/>
 							</View>
-							<IconButton
-								name="close"
-								variant="ghost"
-								accessibilityLabel="Close"
-								disabled={busy}
-								onPress={onClose}
-							/>
-						</View>
-
+						</>}
+					>
 						{error ? (
 							<View style={styles.errorBanner}>
 								<Ionicons name="alert-circle-outline" size={17} color="#ff6b76" />
@@ -326,8 +325,8 @@ export function AddToPlaylistModal({
 								/>
 							</>
 						)}
-					</View>
-				</View>
+					</SwipeableSheet>
+				</SheetOverlay>
 			</KeyboardAvoidingView>
 		</Modal>
 	);
@@ -337,11 +336,6 @@ const styles = StyleSheet.create({
 	flex: {
 		flex: 1,
 	},
-	overlay: {
-		flex: 1,
-		backgroundColor: COLORS.backdrop,
-		justifyContent: 'flex-end',
-	},
 	sheet: {
 		backgroundColor: COLORS.surface,
 		borderTopLeftRadius: 24,
@@ -350,10 +344,10 @@ const styles = StyleSheet.create({
 		borderBottomWidth: 0,
 		borderColor: COLORS.border,
 		paddingHorizontal: 18,
-		paddingTop: 10,
 		maxHeight: '86%',
 	},
 	handle: {
+		marginTop: 10,
 		alignSelf: 'center',
 		width: 42,
 		height: 4,

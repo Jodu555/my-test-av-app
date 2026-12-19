@@ -14,6 +14,10 @@ import {
 import { COLORS, RADIUS } from '@/constants/theme';
 import type { DetailedSeason, Season, SeasonPickerLayout } from '@/types';
 
+const TIMELINE_STEP = 94;
+const TIMELINE_DOT = 32;
+const CONNECTOR_WIDTH = TIMELINE_STEP - TIMELINE_DOT;
+
 export interface MissingSeason {
 	season: number;
 	episodeCount: number;
@@ -144,23 +148,18 @@ export function SeasonPicker({
 		</View>
 	);
 
-	const renderProgress = (uuid: string, active = false, width = true) => {
-		const progress = clampProgress(progressBySeason[uuid]);
+	const renderProgress = (progress: number, active: boolean) => {
 		if (progress <= 0) return null;
-		const complete = progress >= 100;
 		return (
 			<View
 				style={[
 					styles.progressTrack,
-					active && styles.progressTrackActive,
-					!width && styles.progressTrackFlex,
+					layout === 'timeline' ? styles.timelineMiniTrack : active && styles.progressTrackActive,
 				]}
 			>
 				<View
 					style={[
 						styles.progressFill,
-						complete && styles.progressFillComplete,
-						active && styles.progressFillActive,
 						{ width: `${Math.max(4, progress)}%` as `${number}%` },
 					]}
 				/>
@@ -168,8 +167,8 @@ export function SeasonPicker({
 		);
 	};
 
-	const renderLoadingOrCheck = (uuid: string, active = false) => {
-		if (loadingSeasonUUIDs[uuid]) {
+	const renderLoadingOrCheck = (loading: boolean, progress: number, active: boolean) => {
+		if (loading) {
 			return (
 				<ActivityIndicator
 					size="small"
@@ -178,7 +177,6 @@ export function SeasonPicker({
 				/>
 			);
 		}
-		const progress = clampProgress(progressBySeason[uuid]);
 		if (progress >= 100) {
 			return (
 				<Ionicons
@@ -275,11 +273,12 @@ export function SeasonPicker({
 									const active = season.UUID === selectedSeasonUUID;
 									const loading = getIsLoading(season);
 									const count = getCount(season);
+									const progress = clampProgress(progressBySeason[season.UUID]);
 									return (
 										<Pressable
 											key={season.UUID}
 											accessibilityRole="button"
-											accessibilityLabel={seasonLabel(season, count, clampProgress(progressBySeason[season.UUID]))}
+											accessibilityLabel={seasonLabel(season, count, progress)}
 											accessibilityState={{ selected: active, busy: loading }}
 											onPress={() => {
 												setDropdownOpen(false);
@@ -301,9 +300,9 @@ export function SeasonPicker({
 													Season {season.season_IDX} ({episodeCount(count)})
 													{loading ? ' · loading…' : ''}
 												</Text>
-												{renderProgress(season.UUID, active)}
+												{renderProgress(progress, active)}
 											</View>
-											{renderLoadingOrCheck(season.UUID, active)}
+											{renderLoadingOrCheck(loading, progress, active)}
 											{active ? (
 												<Ionicons name="checkmark" size={17} color={COLORS.accentLight} />
 											) : null}
@@ -363,7 +362,7 @@ export function SeasonPicker({
 									<Text style={[styles.cardEyebrow, active && styles.cardEyebrowActive]}>
 										SEASON
 									</Text>
-									{renderLoadingOrCheck(season.UUID, active)}
+									{renderLoadingOrCheck(loading, progress, active)}
 								</View>
 								<Text style={[styles.cardNumber, active && styles.cardNumberActive]}>
 									{season.season_IDX}
@@ -372,7 +371,7 @@ export function SeasonPicker({
 									{count} {count === 1 ? 'episode' : 'episodes'}
 									{loading ? ' · loading…' : progress > 0 && progress < 100 ? ` · ${progress}%` : ''}
 								</Text>
-								{renderProgress(season.UUID, active)}
+								{renderProgress(progress, active)}
 							</Pressable>
 						);
 					})}
@@ -443,7 +442,7 @@ export function SeasonPicker({
 									{loading ? (
 										<ActivityIndicator size="small" color={active ? COLORS.white : COLORS.accent} />
 									) : complete ? (
-										<Ionicons name="checkmark" size={13} color={COLORS.bg} />
+										<Ionicons name="checkmark" size={16} color={active ? COLORS.white : COLORS.bg} />
 									) : (
 										<Text
 											style={[
@@ -468,18 +467,7 @@ export function SeasonPicker({
 									{count} Ep.
 									{progress > 0 && progress < 100 ? ` · ${progress}%` : ''}
 								</Text>
-								{progress > 0 ? (
-									<View style={styles.timelineMiniTrack}>
-										<View
-											style={[
-												styles.timelineMiniFill,
-												complete && styles.progressFillComplete,
-												active && styles.progressFillActive,
-												{ width: `${Math.max(4, progress)}%` as `${number}%` },
-											]}
-										/>
-									</View>
-								) : null}
+								{renderProgress(progress, active)}
 							</Pressable>
 						);
 					})}
@@ -532,13 +520,13 @@ export function SeasonPicker({
 					>
 						Season {season.season_IDX}
 					</Text>
-					{renderLoadingOrCheck(season.UUID, active)}
+					{renderLoadingOrCheck(loading, progress, active)}
 				</View>
 				<Text style={[styles.pillMeta, active && styles.pillMetaActive]} numberOfLines={1}>
 					{count} Ep.
 					{loading ? ' · loading…' : progress > 0 && progress < 100 ? ` · ${progress}%` : ''}
 				</Text>
-				{renderProgress(season.UUID, active)}
+				{renderProgress(progress, active)}
 			</Pressable>
 		);
 	});
@@ -570,20 +558,10 @@ const styles = StyleSheet.create({
 	progressTrackActive: {
 		backgroundColor: 'rgba(255,255,255,0.26)',
 	},
-	progressTrackFlex: {
-		width: 46,
-		marginTop: 0,
-	},
 	progressFill: {
 		height: '100%',
 		borderRadius: 2,
 		backgroundColor: COLORS.success,
-	},
-	progressFillComplete: {
-		backgroundColor: COLORS.success,
-	},
-	progressFillActive: {
-		backgroundColor: COLORS.white,
 	},
 	dropdownButton: {
 		flexDirection: 'row',
@@ -778,15 +756,15 @@ const styles = StyleSheet.create({
 		paddingBottom: 4,
 	},
 	timelineStep: {
-		width: 94,
+		width: TIMELINE_STEP,
 		alignItems: 'center',
 		position: 'relative',
 	},
 	timelineConnector: {
 		position: 'absolute',
-		top: 15,
-		left: '-50%',
-		width: '100%',
+		top: TIMELINE_DOT / 2 - 1,
+		left: -CONNECTOR_WIDTH / 2,
+		width: CONNECTOR_WIDTH,
 		height: 2,
 		backgroundColor: COLORS.borderStrong,
 	},
@@ -794,9 +772,9 @@ const styles = StyleSheet.create({
 		backgroundColor: 'rgba(34,197,94,0.55)',
 	},
 	timelineDot: {
-		width: 32,
-		height: 32,
-		borderRadius: 16,
+		width: TIMELINE_DOT,
+		height: TIMELINE_DOT,
+		borderRadius: TIMELINE_DOT / 2,
 		backgroundColor: COLORS.surface,
 		borderWidth: 1.5,
 		borderColor: COLORS.borderStrong,
@@ -840,16 +818,7 @@ const styles = StyleSheet.create({
 	},
 	timelineMiniTrack: {
 		width: 52,
-		height: 3,
-		borderRadius: 2,
-		backgroundColor: COLORS.surfaceRaised,
-		overflow: 'hidden',
 		marginTop: 6,
-	},
-	timelineMiniFill: {
-		height: '100%',
-		borderRadius: 2,
-		backgroundColor: COLORS.success,
 	},
 	railShell: {
 		position: 'relative',

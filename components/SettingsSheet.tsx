@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SeasonPicker } from '@/components/watch/SeasonPicker';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
+import { SheetOverlay, SwipeableSheet } from '@/components/ui/SwipeableSheet';
 import { COLORS, RADIUS } from '@/constants/theme';
 import type { SettingsSocketStatus } from '@/hooks/useSettingsSocket';
 import { languageLabel } from '@/lib/media';
@@ -84,7 +85,7 @@ const TOGGLE_ROWS: {
 	{
 		key: 'developerMode',
 		label: 'Developer info',
-		description: 'Reveal account and job diagnostics in CineFinn clients.',
+		description: 'Show socket status, playback details and account diagnostics.',
 		icon: 'code-slash-outline',
 	},
 	{
@@ -306,63 +307,52 @@ export function SettingsSheet({
 			statusBarTranslucent
 			onRequestClose={onClose}
 		>
-			<View style={styles.overlay}>
-				<Pressable
-					style={StyleSheet.absoluteFill}
-					accessibilityLabel="Close settings"
-					onPress={onClose}
-				/>
-
-				<View style={[styles.sheet, { maxHeight: Math.min(height * 0.92, 860) }]}>
-					<LinearGradient
-						colors={['#112f60', '#15243e', COLORS.surface]}
-						start={{ x: 0, y: 0 }}
-						end={{ x: 1, y: 1 }}
-						style={styles.header}
-					>
-						<View pointerEvents="none" style={styles.headerGlow} />
-						<View style={styles.grabber} />
-						<View style={styles.headerRow}>
-							<View style={styles.headerIcon}>
-								<Ionicons name="settings-outline" size={22} color={COLORS.white} />
-							</View>
-							<View style={styles.headerText}>
-								<Text style={styles.headerTitle}>Settings</Text>
-								<Text style={styles.headerSubtitle}>
-									Language, playback &amp; client preferences
-								</Text>
-							</View>
-							<IconButton
-								name="close"
-								variant="surface"
-								containerSize={36}
-								size={19}
-								accessibilityLabel="Close settings"
-								onPress={onClose}
-							/>
-						</View>
-						<View style={styles.headerMetaRow}>
-							<View
-								style={[
-									styles.syncPill,
-									{ backgroundColor: syncMeta.background },
-								]}
-							>
-								<Ionicons
-									name={syncMeta.icon}
-									size={13}
-									color={syncMeta.color}
+			<SheetOverlay closeLabel="Close settings" onClose={onClose}>
+				<SwipeableSheet
+					style={[styles.sheet, { maxHeight: Math.min(height * 0.92, 860) }]}
+					onClose={onClose}
+					header={
+						<LinearGradient
+							colors={['#112f60', '#15243e', COLORS.surface]}
+							start={{ x: 0, y: 0 }}
+							end={{ x: 1, y: 1 }}
+							style={styles.header}
+						>
+							<View pointerEvents="none" style={styles.headerGlow} />
+							<View style={styles.grabber} />
+							<View style={styles.headerRow}>
+								<View style={styles.headerIcon}>
+									<Ionicons name="settings-outline" size={22} color={COLORS.white} />
+								</View>
+								<View style={styles.headerText}>
+									<Text style={styles.headerTitle}>Settings</Text>
+									<Text style={styles.headerSubtitle}>
+										Language, playback &amp; client preferences
+									</Text>
+								</View>
+								<IconButton
+									name="close"
+									variant="surface"
+									containerSize={36}
+									size={19}
+									accessibilityLabel="Close settings"
+									onPress={onClose}
 								/>
-								<Text style={[styles.syncPillText, { color: syncMeta.color }]}>
-									{syncMeta.label}
+							</View>
+							<View style={styles.headerMetaRow}>
+								<View style={[styles.syncPill, { backgroundColor: syncMeta.background }]}>
+									<Ionicons name={syncMeta.icon} size={13} color={syncMeta.color} />
+									<Text style={[styles.syncPillText, { color: syncMeta.color }]}>
+										{syncMeta.label}
+									</Text>
+								</View>
+								<Text style={styles.headerMetaHint} numberOfLines={1}>
+									Saved to your CineFinn account
 								</Text>
 							</View>
-							<Text style={styles.headerMetaHint} numberOfLines={1}>
-								Saved to your CineFinn account
-							</Text>
-						</View>
-					</LinearGradient>
-
+						</LinearGradient>
+					}
+				>
 					<ScrollView
 						style={styles.body}
 						contentContainerStyle={styles.bodyContent}
@@ -702,20 +692,15 @@ export function SettingsSheet({
 							</>
 						)}
 					</View>
-				</View>
-			</View>
+				</SwipeableSheet>
+			</SheetOverlay>
 		</Modal>
 	);
 }
 
 const styles = StyleSheet.create({
-	overlay: {
-		flex: 1,
-		backgroundColor: COLORS.backdrop,
-		justifyContent: 'flex-end',
-		alignItems: 'center',
-	},
 	sheet: {
+		alignSelf: 'center',
 		width: '100%',
 		maxWidth: 620,
 		backgroundColor: COLORS.surface,

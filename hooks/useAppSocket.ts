@@ -31,10 +31,9 @@ export function useAppSocket(): void {
 			return;
 		}
 
-		const state = useStore.getState();
-		state.setSocketStatus('connecting');
 		const socket = createClientSocket(authToken);
 		socketRef.current = socket;
+		useStore.getState().setSocketStatus('connecting');
 		let disposed = false;
 
 		const reconnectAttempt = () => {
