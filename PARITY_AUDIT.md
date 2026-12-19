@@ -23,7 +23,7 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
 | --- | --- |
 | Account and navigation | Protected authentication, onboarding and app routes; password reset, registration checks, sign-out, global search, server notices and role-filtered navigation. The shared tab bar stays on signed-in detail pages. |
 | Settings and seasons | Dropdown, Pills, Cards and Timeline share one picker with the interactive settings preview. Includes active-season reveal, loading, missing seasons, progress, lazy loading, reset and live Socket.IO updates. |
-| Watch and playback | Episode/movie deep links, resume, language chips, title and volume preferences, scrub previews, previous/next, automatic advancement, retry, series editing and watch diagnostics. Inline and fullscreen share the player, controls, gestures and picture-in-picture action. |
+| Watch and playback | Episode/movie deep links, resume, language chips, title preference, system media details and cover art, device volume on mobile, saved volume on web, scrub previews, previous/next, automatic advancement, retry, series editing and watch diagnostics. Inline and fullscreen share the player, controls, gestures and picture-in-picture action. |
 | Discovery and library | Streamed recommendations, carousel timing and wrap settings, persisted Browse and List filters, playlist management, franchise section links, and grouped Series and Entities history. Server-provided carousel and franchise text keeps its original language. |
 | News and collaboration | Featured post, categories and article reader. Shared Todo board with moderator editing, reorder controls, rescraping and conflict detection. Admins can create a disabled series from a todo; the todo stays on the board. |
 | Remote and staff | Remote session creation, pairing, playback/volume controls and state replies. Moderator AniDB queue actions and administrator calendar with grid and list views. |
@@ -48,7 +48,15 @@ server routes, socket handlers and shared types. The earlier v2 baseline was
   across rotation, kept controls visible while waiting for the first frame,
   and handled both exit methods. React Native's Yoga layout engine placed the
   controls inside the simulated screen bounds. Device rendering remains unverified.
-- Chromium passed a run with 159 requests against a local API and Socket.IO
+- With Android and iOS APIs mocked, checks covered episode and movie metadata,
+  cover URLs, language switches, retry, full initial player volume despite a
+  muted web preference, and the fallback for missing preview images. Verify
+  the media panel, hardware volume buttons and frame extraction on a phone.
+- Chromium showed JPEG thumbnails above the timeline during inline and
+  fullscreen scrubbing. A touch drag with a delayed response kept the timestamp
+  moving and loaded the latest requested preview. A missing image left the
+  timestamp visible.
+- Chromium passed a run with 167 requests against a local API and Socket.IO
   fixture with a 45-second test video. Checks covered sign-in, sign-out and Back, protected links,
   onboarding skip, search, picker settings and remote updates, Browse/List,
   News and history navigation, franchise navigation, resume, language changes,

@@ -74,11 +74,21 @@ keyboard is open. On Android the video stays above the episode list as you
 scroll through the details.
 
 Tap the video to show or hide controls. Double-tap the left or right side to
-seek five seconds, or drag the video or timeline to scrub. The same controls
-work in fullscreen, including speed, volume and picture-in-picture on supported
-devices. Use the top-left back arrow, Android Back or Escape to exit fullscreen.
-Switching fullscreen or changing languages retains the position and play/pause
-state.
+seek five seconds. Drag the video or timeline to preview a scene and release
+to seek. The timestamp follows the slider while thumbnails load. If a server
+thumbnail is missing, holding the slider still on Android or iOS lets the
+player try to extract a frame from the video.
+
+On Android and iOS, use the device's media volume buttons. Playback starts at
+full player volume without changing the device volume. The mute button and
+paired remote still work. Only the web player uses the saved volume slider
+setting. System media controls receive the series title, season and episode
+or movie name, and available series cover art.
+
+Fullscreen keeps the same playback controls, including speed and
+picture-in-picture on supported devices. Use the top-left back arrow,
+Android Back or Escape to exit. Switching fullscreen or changing languages
+retains the position and play/pause state.
 
 Native screens request portrait orientation except during fullscreen video,
 which requests landscape. Rebuild older portrait-only installations to pick

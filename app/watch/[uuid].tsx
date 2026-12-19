@@ -676,10 +676,22 @@ export default function WatchScreen() {
 		return options;
 	}, [selectedEntity]);
 
-	const playerSourceUrl =
-		selectedEntity && selectedWatchableEntity
-			? buildVideoUrl(selectedWatchableEntity, authToken)
-			: null;
+	const playerSource = useMemo(() => {
+		if (!seriesMeta || !selectedEntity || !selectedWatchableEntity) return null;
+		return {
+			uri: buildVideoUrl(selectedWatchableEntity, authToken),
+			metadata: {
+				title: displayTitle || 'CineFinn',
+				artist: 'season_IDX' in selectedEntity
+					? `Season ${selectedEntity.season_IDX}, Episode ${selectedEntity.episode_IDX}`
+					: selectedEntity.primaryName || `Movie ${selectedEntity.movie_IDX}`,
+				// v2 serves images publicly. Keep the account token out of system media metadata.
+				artwork: seriesMeta.infos?.image || seriesMeta.infos?.imageURL
+					? seriesCoverUrl(seriesMeta)
+					: undefined,
+			},
+		};
+	}, [authToken, displayTitle, selectedEntity, selectedWatchableEntity, seriesMeta]);
 	const currentHistoryEntry = selectedEntity
 		? historyByWatchable.get(selectedEntity.UUID)
 		: undefined;
@@ -1164,7 +1176,7 @@ export default function WatchScreen() {
 	const showOverviewError = !hasOverview && Boolean(overviewErrorForSeries);
 	const showOverviewLoading = !hasOverview && !showOverviewError;
 	const { container, fullscreen, toggle } = usePlayerFullscreen(
-		isFocused && hasOverview && !isDisabled && !!playerSourceUrl,
+		isFocused && hasOverview && !isDisabled && !!playerSource,
 	);
 	const toggleFullscreen = useCallback(() => {
 		if (!dockPlayer) scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -1227,7 +1239,7 @@ export default function WatchScreen() {
 
 	const previous = () => { void switchTo(-1, false); };
 	const next = () => { void switchTo(1, false); };
-	const player = selectedEntity && playerSourceUrl ? (
+	const player = selectedEntity && playerSource && selectedWatchableEntity ? (
 		<VideoPlayer
 			key={selectedEntity.UUID}
 			entityKey={selectedEntity.UUID}
@@ -1235,22 +1247,22 @@ export default function WatchScreen() {
 			onToggleFullscreen={toggleFullscreen}
 			title={playerTitle || entityTitle}
 			showTitleContainer={user?.settings?.showVideoTitleContainer?.value !== false}
-			initialVolume={user?.settings?.volume?.value ?? 1}
-			sourceUrl={playerSourceUrl}
+			initialVolume={Platform.OS === 'web' ? user?.settings?.volume?.value : 1}
+			source={playerSource}
 			developerMode={user?.settings.developerMode.value}
-			segments={selectedWatchableEntity?.segments}
+			segments={selectedWatchableEntity.segments}
 			skipSegments={user?.settings.skipSegments.value}
-			previewUrl={(time) => selectedWatchableEntity ? previewImageUrl(
+			previewUrl={(index) => previewImageUrl(
 				seriesUUID, selectedWatchableEntity.watchable_UUID, selectedWatchableEntity.UUID,
-				`preview${Math.max(1, Math.floor(time / 10))}.jpg`, authToken,
-			) : ''}
+				`preview${index}.jpg`, authToken,
+			)}
 			autoPlayOnMount={autoPlayOnMount}
 			paused={!isFocused}
 			seekRequest={seekRequest?.entity === selectedEntity.UUID ? seekRequest : null}
 			onTimeUpdate={handlePlaybackTimeUpdate}
 			onEnded={handlePlaybackEnded}
 			onPlayingChange={(playing) => handleEntityPlayingChange(selectedEntity.UUID, playing)}
-			onVolumeChange={handleVolumeChange}
+			onVolumeChange={Platform.OS === 'web' ? handleVolumeChange : undefined}
 			canPrevious={canNavigate.prev}
 			canNext={canNavigate.next}
 			onPrevious={previous}
@@ -1276,7 +1288,7 @@ export default function WatchScreen() {
 						fullscreen={fullscreen}
 						entityTitle={entityTitle}
 						entitySubtitle={entitySubtitle}
-						hasSource={!!playerSourceUrl}
+						hasSource={!!playerSource}
 						languages={languageOptions}
 						activeLanguage={selectedWatchableEntity?.lang ?? null}
 						paused={!isFocused}

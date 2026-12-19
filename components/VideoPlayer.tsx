@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEventListener } from 'expo';
-import { Image } from 'expo-image';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useVideoPlayer, VideoPlayerStatus, VideoView } from 'expo-video';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useVideoPlayer, type VideoMetadata, type VideoPlayerStatus, VideoView } from 'expo-video';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
 	ActivityIndicator,
 	PanResponder,
@@ -22,6 +21,7 @@ import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { COLORS, RADIUS } from '@/constants/theme';
 import { Details, Disclosure } from '@/components/ToolPanel';
+import { SeekPreview } from '@/components/watch/SeekPreview';
 import { getErrorMessage } from '@/lib/api';
 import { formatDuration } from '@/lib/format';
 import { getActiveRmvcSession } from '@/lib/rmvcSession';
@@ -37,11 +37,11 @@ export interface SeekRequest {
 interface VideoPlayerProps {
 	fullscreen: boolean;
 	onToggleFullscreen: () => void;
-	sourceUrl: string;
+	source: { uri: string; metadata: VideoMetadata };
 	developerMode?: boolean;
 	segments?: VideoSegment[];
 	skipSegments?: boolean;
-	previewUrl?: (time: number) => string;
+	previewUrl: (index: number) => string;
 	/** Entity UUID (episode/movie). Language switches keep the same key. */
 	entityKey: string;
 	/** Start playback once the source is ready after mounting. */
@@ -80,6 +80,7 @@ interface VideoSliderProps {
 	bufferedMax?: number;
 	onSlide: (value: number) => void;
 	onSlideComplete: (value: number) => void;
+	renderPreview?: (trackWidth: number, thumbX: number) => ReactNode;
 	compact?: boolean;
 	tint?: string;
 }
@@ -91,6 +92,7 @@ function VideoSlider({
 	bufferedMax = 0,
 	onSlide,
 	onSlideComplete,
+	renderPreview,
 	compact = false,
 	tint = COLORS.accent,
 }: VideoSliderProps) {
@@ -146,6 +148,7 @@ function VideoSlider({
 	const safeMax = max > 0 ? max : 1;
 	const progress = clamp(value / safeMax, 0, 1);
 	const buffered = clamp(bufferedMax / safeMax, 0, 1);
+	const thumbLeft = clamp(progress * width - 6, 0, Math.max(0, width - 12));
 
 	return (
 		<View
@@ -191,12 +194,12 @@ function VideoSlider({
 					pointerEvents="none"
 					style={[
 						styles.sliderThumb,
-						{
-							left: clamp(progress * width - 6, 0, Math.max(0, width - 12)),
-						},
+						renderPreview && styles.activeThumb,
+						{ left: thumbLeft },
 					]}
 				/>
 			) : null}
+			{width > 0 && renderPreview?.(width, thumbLeft + 6)}
 		</View>
 	);
 }
@@ -211,7 +214,7 @@ function VideoSlider({
 export function VideoPlayer({
 	fullscreen,
 	onToggleFullscreen,
-	sourceUrl,
+	source,
 	developerMode = false,
 	segments,
 	skipSegments = false,
@@ -237,7 +240,8 @@ export function VideoPlayer({
 	const initialVolumeRef = useRef(clamp(initialVolume, 0, 1));
 	// Keep the native player alive across language changes. replaceAsync below
 	// restores the old position and playback state after the new source loads.
-	const initialSource = useRef(sourceUrl);
+	const sourceUrl = source.uri;
+	const initialSource = useRef(source);
 	// On web replaceAsync sets the DOM src and calls play before React writes
 	// src again. Use a single declarative load there, including for paused video.
 	const web = Platform.OS === 'web';
@@ -276,7 +280,7 @@ export function VideoPlayer({
 	const [pictureInPicture, setPictureInPicture] = useState(false);
 	const [firstFrameRendered, setFirstFrameRendered] = useState(false);
 	const [feedback, setFeedback] = useState<string | null>(null);
-	const [videoLayoutWidth, setVideoLayoutWidth] = useState(0);
+	const [videoLayout, setVideoLayout] = useState({ width: 0, height: 0 });
 
 	// Expo's separate Android fullscreen activity normally owns the wake lock.
 	// Scope it to the visible, playing video when using our own controls.
@@ -335,17 +339,6 @@ export function VideoPlayer({
 		preview: number;
 	} | null>(null);
 	const [scrubbing, setScrubbing] = useState(false);
-	const previewFrame = scrubPreview == null ? '' : previewUrl?.(scrubPreview);
-	const [preview, setPreview] = useState('');
-	useEffect(() => {
-		if (!previewFrame) {
-			setPreview('');
-			return;
-		}
-		const timer = setTimeout(() => setPreview(previewFrame), 90);
-		return () => clearTimeout(timer);
-	}, [previewFrame]);
-
 	useEffect(() => {
 		const next = clamp(initialVolume, 0, 1);
 		if (initialVolumeRef.current === next) return;
@@ -358,7 +351,7 @@ export function VideoPlayer({
 	onEndedRef.current = onEnded;
 	onPlayingChangeRef.current = onPlayingChange;
 	onVolumeChangeRef.current = onVolumeChange;
-	widthRef.current = videoLayoutWidth;
+	widthRef.current = videoLayout.width;
 
 	const clearHideTimer = useCallback(() => {
 		if (hideTimerRef.current) {
@@ -529,7 +522,7 @@ export function VideoPlayer({
 		let cancelled = false;
 		(async () => {
 			try {
-				await player.replaceAsync(sourceUrl);
+				await player.replaceAsync(source);
 				if (cancelled) return;
 				if (player.status === 'readyToPlay') flushPendingRestore();
 			} catch (error) {
@@ -542,7 +535,7 @@ export function VideoPlayer({
 		return () => {
 			cancelled = true;
 		};
-	}, [entityKey, sourceUrl, player, web, flushPendingRestore]);
+	}, [entityKey, source, sourceUrl, player, web, flushPendingRestore]);
 
 	// Stop playback when the screen loses focus or the app navigates away.
 	useEffect(() => {
@@ -695,11 +688,11 @@ export function VideoPlayer({
 			player.muted = nextMuted;
 			if (!nextMuted && player.volume === 0) player.volume = clamp(initialVolumeRef.current || 0.5, 0, 1);
 			setMuted(nextMuted);
-			showFeedback(nextMuted ? 'Muted' : `Volume ${Math.round((nextMuted ? 0 : player.volume) * 100)}%`);
+			showFeedback(nextMuted ? 'Muted' : web ? `Volume ${Math.round(player.volume * 100)}%` : 'Unmuted');
 		} catch {
 			// Ignore.
 		}
-	}, [bumpInteraction, player, showFeedback]);
+	}, [bumpInteraction, player, showFeedback, web]);
 
 	const handleVolumeSlide = useCallback(
 		(nextVolume: number) => {
@@ -721,11 +714,14 @@ export function VideoPlayer({
 		(nextVolume: number) => {
 			const clamped = clamp(nextVolume, 0, 1);
 			handleVolumeSlide(clamped);
-			initialVolumeRef.current = clamped;
-			onVolumeChangeRef.current?.(clamped);
+			// A paired remote can adjust this playback session. Only web saves a gain setting.
+			if (web) {
+				initialVolumeRef.current = clamped;
+				onVolumeChangeRef.current?.(clamped);
+			}
 			showFeedback(clamped <= 0.001 ? 'Muted' : `Volume ${Math.round(clamped * 100)}%`);
 		},
-		[handleVolumeSlide, showFeedback],
+		[handleVolumeSlide, showFeedback, web],
 	);
 
 	// Remote Video Control (RMVC) receiver actions while a session is active.
@@ -903,8 +899,8 @@ export function VideoPlayer({
 	);
 
 	const handleLayout = (event: LayoutChangeEvent) => {
-		const width = event.nativeEvent.layout.width;
-		setVideoLayoutWidth(width);
+		const { width, height } = event.nativeEvent.layout;
+		setVideoLayout({ width, height });
 		widthRef.current = width;
 	};
 
@@ -936,7 +932,7 @@ export function VideoPlayer({
 		pendingSeekRef.current = retryAt > 0 ? retryAt : null;
 		pendingPlayRef.current = true;
 		try {
-			await player.replaceAsync(sourceUrl);
+			await player.replaceAsync(source);
 			if (player.status === 'readyToPlay') flushPendingRestore();
 		} catch (error) {
 			setErrorMessage(getErrorMessage(error, 'Could not load this video.'));
@@ -961,10 +957,11 @@ export function VideoPlayer({
 	const left = fullscreen ? insets.left : 0;
 	const right = fullscreen ? insets.right : 0;
 	const bottom = fullscreen ? insets.bottom : 0;
-	const availableWidth = videoLayoutWidth - left - right;
+	const availableWidth = videoLayout.width - left - right;
 	const wide = availableWidth >= 540;
-	const controlSize = wide ? styles.largeControl : styles.iconButton;
-	const aboveControls = (wide ? 104 : 80) + bottom;
+	const largeButtons = wide || (!web && availableWidth >= 320);
+	const controlSize = largeButtons ? styles.largeControl : styles.iconButton;
+	const aboveControls = (wide ? 104 : largeButtons ? 90 : 80) + bottom;
 	// The root safe-area frame follows Android's actual edge-to-edge window,
 	// including rotation and multi-window resizing. Insets apply only to controls.
 	const surfaceSize = android
@@ -1009,7 +1006,7 @@ export function VideoPlayer({
 				/>
 			</View>
 
-			{showTitleContainer && title && (!fullscreen || showControls) ? (
+			{showTitleContainer && title && (fullscreen ? showControls : !scrubbing) ? (
 				<LinearGradient
 					pointerEvents="none"
 					colors={['rgba(0,0,0,0.62)', 'rgba(0,0,0,0)']}
@@ -1030,17 +1027,7 @@ export function VideoPlayer({
 				</View>
 			) : null}
 
-			{scrubPreview !== null ? (
-				<View pointerEvents="none" style={[styles.scrubBubble, { bottom: aboveControls }]}>
-					{preview && preview === previewFrame ? <Image source={{ uri: preview }}
-						style={{ width: 112, height: 63, borderRadius: 6 }} onError={() => setPreview('')} /> : null}
-					<Text style={styles.scrubBubbleText}>{formatDuration(scrubPreview)}
-						<Text style={styles.scrubBubbleMeta}> / {formatDuration(safeDuration)}</Text>
-					</Text>
-				</View>
-			) : null}
-
-			{feedback ? (
+			{feedback && !scrubbing ? (
 				<View pointerEvents="none" style={styles.feedbackPill}>
 					<Text style={styles.feedbackText}>{feedback}</Text>
 				</View>
@@ -1090,6 +1077,17 @@ export function VideoPlayer({
 										segments={chapters}
 										max={safeDuration}
 										bufferedMax={bufferedPosition}
+										renderPreview={scrubbing && safeDuration > 0 ? (trackWidth, thumbX) => (
+											<SeekPreview
+												player={player}
+												previewUrl={previewUrl}
+												time={displayTime}
+												duration={safeDuration}
+												trackWidth={trackWidth}
+												thumbX={thumbX}
+												maxHeight={videoLayout.height - aboveControls - (fullscreen ? insets.top + 60 : 12)}
+											/>
+										) : undefined}
 										onSlide={(next) => {
 											setScrubPreview(next);
 											setScrubbing(true);
@@ -1159,7 +1157,7 @@ export function VideoPlayer({
 									<Ionicons name={volumeIcon} size={20} color={COLORS.white} />
 								</Pressable>
 
-								<View style={[styles.volumeSliderWrap, wide && styles.wideVolume]}>
+								{web && <View style={[styles.volumeSliderWrap, wide && styles.wideVolume]}>
 									<VideoSlider
 										compact
 										value={muted ? 0 : volume}
@@ -1168,7 +1166,7 @@ export function VideoPlayer({
 										onSlideComplete={commitVolume}
 										tint={COLORS.white}
 									/>
-								</View>
+								</View>}
 
 								<View style={styles.flexSpacer} />
 
@@ -1179,7 +1177,7 @@ export function VideoPlayer({
 									onPress={cycleSpeed}
 									style={({ pressed }) => [
 										styles.textControl,
-										wide && styles.wideSpeed,
+										largeButtons && styles.wideSpeed,
 										pressed && styles.controlPressed,
 									]}
 								>
@@ -1458,6 +1456,11 @@ const styles = StyleSheet.create({
 		borderRadius: 6,
 		backgroundColor: COLORS.white,
 	},
+	activeThumb: {
+		transform: [{ scale: 1.45 }],
+		borderWidth: 1.5,
+		borderColor: COLORS.accent,
+	},
 	buttonRow: {
 		flexDirection: 'row',
 		alignItems: 'center',
@@ -1527,29 +1530,6 @@ const styles = StyleSheet.create({
 		color: COLORS.white,
 		fontSize: 14,
 		fontWeight: '800',
-	},
-	scrubBubble: {
-		position: 'absolute',
-		alignSelf: 'center',
-		zIndex: 2,
-		alignItems: 'center',
-		gap: 3,
-		padding: 6,
-		borderRadius: RADIUS.lg,
-		backgroundColor: 'rgba(5,5,15,0.82)',
-		borderWidth: 1,
-		borderColor: 'rgba(255,255,255,0.18)',
-	},
-	scrubBubbleText: {
-		color: COLORS.white,
-		fontSize: 20,
-		fontWeight: '800',
-		fontVariant: ['tabular-nums'],
-	},
-	scrubBubbleMeta: {
-		color: 'rgba(255,255,255,0.62)',
-		fontSize: 12,
-		fontWeight: '600',
 	},
 	endedOverlay: {
 		...StyleSheet.absoluteFillObject,
